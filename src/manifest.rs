@@ -25,7 +25,9 @@ impl fmt::Display for ManifestError {
             Self::InvalidReleaseId => formatter.write_str("invalid release identifier"),
             Self::InvalidVersion => formatter.write_str("version must be MAJOR.MINOR.PATCH"),
             Self::InvalidPackageUrl => formatter.write_str("package URL must use HTTPS"),
-            Self::InvalidDigest => formatter.write_str("SHA-256 digest must be 64 hexadecimal characters"),
+            Self::InvalidDigest => {
+                formatter.write_str("SHA-256 digest must be 64 hexadecimal characters")
+            },
             Self::EmptyPackage => formatter.write_str("package size must be greater than zero"),
             Self::UnsupportedSchemaVersion(version) => {
                 write!(formatter, "unsupported manifest schema version {version}")
@@ -70,9 +72,9 @@ impl ReleaseId {
         let value = value.into();
         let valid = !value.is_empty()
             && value.len() <= 128
-            && value.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.')
-            });
+            && value
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
         if !valid {
             return Err(ManifestError::InvalidReleaseId);
         }
@@ -93,7 +95,11 @@ pub struct Version {
 
 impl Version {
     pub const fn new(major: u64, minor: u64, patch: u64) -> Self {
-        Self { major, minor, patch }
+        Self {
+            major,
+            minor,
+            patch,
+        }
     }
 
     pub const fn major(self) -> u64 {
