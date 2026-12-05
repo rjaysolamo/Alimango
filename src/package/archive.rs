@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use super::staging::{validate_relative_path, StagingArea, StagingError, StagingPolicy};
+use super::staging::{StagingArea, StagingError, StagingPolicy, validate_relative_path};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArchiveEntryKind {
@@ -30,7 +30,12 @@ pub struct ArchiveEntry<R> {
 
 impl<R> ArchiveEntry<R> {
     pub fn new(path: PathBuf, kind: ArchiveEntryKind, declared_size: u64, reader: R) -> Self {
-        Self { path, kind, declared_size, reader }
+        Self {
+            path,
+            kind,
+            declared_size,
+            reader,
+        }
     }
 }
 
@@ -43,7 +48,11 @@ pub struct ExtractionPolicy {
 
 impl ExtractionPolicy {
     pub const fn new(max_entries: u64, max_entry_bytes: u64, max_total_bytes: u64) -> Self {
-        Self { max_entries, max_entry_bytes, max_total_bytes }
+        Self {
+            max_entries,
+            max_entry_bytes,
+            max_total_bytes,
+        }
     }
 }
 
@@ -62,12 +71,22 @@ pub enum ExtractionError {
 impl fmt::Display for ExtractionError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidPolicy => formatter.write_str("archive extraction limits must be greater than zero"),
+            Self::InvalidPolicy => {
+                formatter.write_str("archive extraction limits must be greater than zero")
+            },
             Self::TooManyEntries => formatter.write_str("archive entry-count limit exceeded"),
-            Self::EntryTooLarge => formatter.write_str("archive entry exceeds its uncompressed size limit"),
-            Self::TotalSizeExceeded => formatter.write_str("archive exceeds its total uncompressed size limit"),
-            Self::UnsupportedEntryType(kind) => write!(formatter, "archive entry type is not permitted: {kind:?}"),
-            Self::DeclaredSizeMismatch => formatter.write_str("archive entry size differs from its declared size"),
+            Self::EntryTooLarge => {
+                formatter.write_str("archive entry exceeds its uncompressed size limit")
+            },
+            Self::TotalSizeExceeded => {
+                formatter.write_str("archive exceeds its total uncompressed size limit")
+            },
+            Self::UnsupportedEntryType(kind) => {
+                write!(formatter, "archive entry type is not permitted: {kind:?}")
+            },
+            Self::DeclaredSizeMismatch => {
+                formatter.write_str("archive entry size differs from its declared size")
+            },
             Self::Archive(error) => write!(formatter, "archive reader failed: {error}"),
             Self::Staging(error) => write!(formatter, "safe package staging failed: {error}"),
         }
@@ -132,7 +151,9 @@ where
         if entry.declared_size > extraction_policy.max_entry_bytes {
             return Err(ExtractionError::EntryTooLarge);
         }
-        if entry.declared_size > extraction_policy.max_total_bytes.saturating_sub(bytes_written) {
+        if entry.declared_size
+            > extraction_policy.max_total_bytes.saturating_sub(bytes_written)
+        {
             return Err(ExtractionError::TotalSizeExceeded);
         }
 
@@ -211,7 +232,8 @@ mod tests {
     fn rejects_traversal_before_writing() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let (limits, staging) = policies();
-        let result = extract_archive(vec![file("../escape", b"x")?], &parent, limits, staging);
+        let result =
+            extract_archive(vec![file("../escape", b"x")?], &parent, limits, staging);
         assert!(matches!(
             result,
             Err(ExtractionError::Staging(StagingError::InvalidRelativePath))
@@ -318,7 +340,10 @@ mod tests {
             ),
             Err(ExtractionError::TooManyEntries)
         ));
-        let too_large = vec![file("one", b"12345678")?, file("two", b"12345678")?];
+        let too_large = vec![
+            file("one", b"12345678")?,
+            file("two", b"12345678")?,
+        ];
         assert!(matches!(
             extract_archive(
                 too_large,
