@@ -8,17 +8,21 @@
 //!
 //! Hosts should verify release authenticity, validate compatibility, download
 //! and verify package bytes, then hand off to a platform-compliant installer.
+//!
+//! # Source organization
+//!
+//! Implementation is grouped by domain under dedicated module directories.
+//! Root-level re-exports preserve the original public module paths.
 
 #![forbid(unsafe_code)]
 
 pub mod activation;
-pub mod compatibility;
-pub mod coordinator;
-pub mod crypto;
-pub mod downloader;
-pub mod journal;
-pub mod journal_store;
-pub mod manifest;
-pub mod recovery;
-pub mod staging;
-pub mod startup;
+pub mod package;
+pub mod persistence;
+pub mod release;
+
+// Backward-compatible module paths for existing consumers.
+pub use activation::{coordinator, recovery, startup};
+pub use package::{downloader, staging};
+pub use persistence::{journal, journal_store};
+pub use release::{compatibility, crypto, manifest};
