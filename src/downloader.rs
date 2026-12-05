@@ -4,7 +4,6 @@
 //! downgrade redirects, and enforce finite connection/read timeouts.
 
 use std::{error::Error, fmt, fs::File, io::{self, Read, Seek, SeekFrom, Write}, num::NonZeroU8};
-use sha2::{Digest, Sha256};
 use crate::{crypto::{verify_package, VerificationError}, manifest::{HttpsUrl, Package}};
 
 const BUFFER_SIZE: usize = 8192;
@@ -44,7 +43,7 @@ impl DownloadConfig {
 }
 
 impl Default for DownloadConfig {
-    fn default() -> Self { Self { max_attempts: NonZeroU8::MIN.saturating_add(2) } }
+    fn default() -> Self { Self { max_attempts: NonZeroU8::new(3).unwrap_or(NonZeroU8::MIN) } }
 }
 
 /// Downloads into a file. Resume is permitted only with a matching strong
@@ -226,9 +225,9 @@ mod tests {
         let result = download_package(&package, &mut transport, &mut file, DownloadConfig::new(2)?);
         let _ = std::fs::remove_file(path);
         result?;
-        assert_eq!(transport.requests[0].0, None);
-        assert_eq!(transport.requests[1].0, Some(3));
-        assert_eq!(transport.requests[1].1.as_deref(), Some("\"stable\""));
+        assert_eq!(transport.requests.first().map(|request| request.0), Some(None));
+        assert_eq!(transport.requests.get(1).map(|request| request.0), Some(Some(3)));
+        assert_eq!(transport.requests.get(1).and_then(|request| request.1.as_deref()), Some("\"stable\""));
         Ok(())
     }
 
@@ -243,7 +242,7 @@ mod tests {
         let result = download_package(&package, &mut transport, &mut file, DownloadConfig::new(2)?);
         let _ = std::fs::remove_file(path);
         result?;
-        assert_eq!(transport.requests[1].0, None);
+        assert_eq!(transport.requests.get(1).map(|request| request.0), Some(None));
         Ok(())
     }
 
