@@ -398,7 +398,7 @@ mod tests {
         verify_package(&package, &mut Cursor::new(content))?;
         assert!(matches!(
             verify_package(&package, &mut Cursor::new(b"tampered package")),
-            Err(VerificationError::PackageSizeMismatch { .. })
+            Err(VerificationError::DigestMismatch)
         ));
         Ok(())
     }
