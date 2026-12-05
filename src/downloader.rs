@@ -472,10 +472,3 @@ mod tests {
         assert!(DownloadConfig::new(MAX_ATTEMPTS + 1).is_err());
     }
 }
-##[group]Run cargo fmt --all -- --check
-[36;1mcargo fmt --all -- --check[0m
-shell: /usr/bin/bash -e {0}
-env:
-  CARGO_HOME: /home/runner/.cargo
-  CARGO_INCREMENTAL: 0
-  CARGO_TERM_COLOR: always
