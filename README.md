@@ -65,6 +65,23 @@ M5 adds a bounded filesystem staging boundary for already-verified package conte
 M5 intentionally does not parse ZIP/TAR archives, follow archive links, activate a release, replace native application binaries, or implement rollback. Archive adapters must validate entry types and metadata and route regular-file contents through this bounded staging API. Platform-specific activation is a later milestone.
 
 
+### M6 — Journaled activation and rollback
+
+M6 adds a versioned activation journal state machine with validated, persistable
+snapshots; monotonic generation numbers; ordered switch, health-check, commit,
+and rollback transitions; and explicit startup recovery decisions. It preserves
+the previous release in committed state and supports rolling back a failed first
+install to no active release. Tests cover transition ordering, snapshot restore,
+invalid journal state, recovery decisions, successful activation, and rollback.
+
+The platform adapter must durably persist each snapshot before/after its
+corresponding side effect, implement idempotent platform-approved switching and
+restoration, run bounded health checks, and preserve the previous release until
+commit. M6 does not claim cross-platform filesystem atomicity or implement a
+concrete durable journal store or native application installer. See
+[ACTIVATION.md](ACTIVATION.md) for the required host contract and recovery rules.
+
+
 ## Development
 
 Install a current stable Rust toolchain with Cargo.
