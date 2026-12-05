@@ -24,6 +24,6 @@ pub mod update;
 
 // Backward-compatible module paths for existing consumers.
 pub use activation::{coordinator, recovery, startup};
-pub use package::{downloader, staging};
+pub use package::{archive, downloader, staging};
 pub use persistence::{journal, journal_store};
 pub use release::{compatibility, crypto, manifest};
