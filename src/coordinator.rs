@@ -21,8 +21,12 @@ impl<E: fmt::Display> fmt::Display for ActivationCoordinatorError<E> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::MissingJournal => formatter.write_str("activation journal is missing"),
-            Self::Activation(error) => write!(formatter, "activation transition failed: {error}"),
-            Self::Journal(error) => write!(formatter, "activation journal persistence failed: {error}"),
+            Self::Activation(error) => {
+                write!(formatter, "activation transition failed: {error}")
+            }
+            Self::Journal(error) => {
+                write!(formatter, "activation journal persistence failed: {error}")
+            }
         }
     }
 }
@@ -233,7 +237,7 @@ mod tests {
                 &ActivationJournal::prepare(None, "candidate")?.snapshot(),
             )?;
         let store = repository.into_inner();
-        let mut store = MemoryStore {
+        let store = MemoryStore {
             bytes: store.bytes,
             fail_generation: Some(1),
         };
