@@ -1,7 +1,7 @@
 //! Fail-closed release compatibility checks performed before installation.
 //!
 //! Compatibility is evaluated independently from authenticity: callers must
- //! verify the manifest signature before relying on a successful decision.
+//! verify the manifest signature before relying on a successful decision.
 
 use std::fmt;
 
@@ -68,7 +68,10 @@ impl CompatibilityPolicy {
         if manifest.channel() != self.channel {
             return Err(CompatibilityError::WrongChannel);
         }
-        if !self.supported_formats.contains(&manifest.package().format()) {
+        if !self
+            .supported_formats
+            .contains(&manifest.package().format())
+        {
             return Err(CompatibilityError::UnsupportedPackageFormat);
         }
         if manifest.version() <= self.installed_version {
@@ -141,7 +144,10 @@ mod tests {
             Version::new(1, 3, 0),
             PackageFormat::Zip,
         )?;
-        assert_eq!(policy()?.validate(&candidate), Err(CompatibilityError::WrongApplication));
+        assert_eq!(
+            policy()?.validate(&candidate),
+            Err(CompatibilityError::WrongApplication)
+        );
         Ok(())
     }
 
@@ -154,7 +160,10 @@ mod tests {
             Version::new(1, 3, 0),
             PackageFormat::Zip,
         )?;
-        assert_eq!(policy()?.validate(&candidate), Err(CompatibilityError::WrongTarget));
+        assert_eq!(
+            policy()?.validate(&candidate),
+            Err(CompatibilityError::WrongTarget)
+        );
         Ok(())
     }
 
@@ -167,7 +176,10 @@ mod tests {
             Version::new(1, 3, 0),
             PackageFormat::Zip,
         )?;
-        assert_eq!(policy()?.validate(&candidate), Err(CompatibilityError::WrongChannel));
+        assert_eq!(
+            policy()?.validate(&candidate),
+            Err(CompatibilityError::WrongChannel)
+        );
         Ok(())
     }
 
