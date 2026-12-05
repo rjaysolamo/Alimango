@@ -90,8 +90,8 @@ where
     S: JournalStore,
     H: ActivationRecoveryHost,
 {
-    let mut coordinator = ActivationCoordinator::restore(repository)
-        .map_err(StartupExecutionError::Coordinator)?;
+    let mut coordinator =
+        ActivationCoordinator::restore(repository).map_err(StartupExecutionError::Coordinator)?;
     let outcome =
         execute_recovery(&mut coordinator, host).map_err(StartupExecutionError::Recovery)?;
     Ok((coordinator, outcome))
@@ -120,8 +120,7 @@ mod tests {
     use super::*;
     use crate::{
         activation::{
-            ActivationJournal, ActivationPhase,
-            executor::ActivationHost,
+            ActivationJournal, ActivationPhase, executor::ActivationHost,
             recovery_executor::ActivationRecoveryHost,
         },
         journal::encode_snapshot,
@@ -205,8 +204,7 @@ mod tests {
     }
 
     #[test]
-    fn recovery_entry_point_restores_and_executes_before_returning()
-    -> Result<(), Box<dyn Error>> {
+    fn recovery_entry_point_restores_and_executes_before_returning() -> Result<(), Box<dyn Error>> {
         let snapshot = ActivationJournal::prepare(None, "candidate")?.snapshot();
         let repository = repository(Some(encode_snapshot(&snapshot)?));
         let mut host = StartupHost::default();
