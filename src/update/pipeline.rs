@@ -83,56 +83,62 @@ impl PreparedUpdate {
     }
 }
 
+/// Inputs required to prepare one authenticated and compatible release.
+pub struct UpdateRequest<'a> {
+    pub manifest: &'a Manifest,
+    pub signature: &'a ReleaseSignature,
+    pub keyring: &'a TrustedKeyring,
+    pub compatibility: &'a CompatibilityPolicy,
+    pub download_config: DownloadConfig,
+    pub staging_parent: &'a Path,
+    pub staging_policy: StagingPolicy,
+    pub staged_relative_path: &'a Path,
+}
+
 /// Verifies, downloads, re-verifies, and stages one release in strict order.
 ///
 /// The caller supplies an empty, readable/writable scratch file. The HTTPS
 /// transport must enforce certificate and hostname validation, HTTPS-only
 /// redirects, and finite timeouts. No staging directory is retained on error.
-#[allow(clippy::too_many_arguments)]
 pub fn prepare_update<T: HttpsTransport>(
-    manifest: &Manifest,
-    signature: &ReleaseSignature,
-    keyring: &TrustedKeyring,
-    compatibility: &CompatibilityPolicy,
+    request: UpdateRequest<'_>,
     transport: &mut T,
     download_file: &mut File,
-    download_config: DownloadConfig,
-    staging_parent: &Path,
-    staging_policy: StagingPolicy,
-    staged_relative_path: &Path,
 ) -> Result<PreparedUpdate, UpdatePipelineError> {
-    keyring
-        .verify_manifest(manifest, signature)
+    request
+        .keyring
+        .verify_manifest(request.manifest, request.signature)
         .map_err(UpdatePipelineError::Signature)?;
-    compatibility
-        .validate(manifest)
+    request
+        .compatibility
+        .validate(request.manifest)
         .map_err(UpdatePipelineError::Compatibility)?;
 
     download_package(
-        manifest.package(),
+        request.manifest.package(),
         transport,
         download_file,
-        download_config,
+        request.download_config,
     )
     .map_err(UpdatePipelineError::Download)?;
     download_file
         .seek(SeekFrom::Start(0))
         .map_err(UpdatePipelineError::Io)?;
 
-    let mut staging = StagingArea::create(staging_parent, staging_policy)
+    let mut staging = StagingArea::create(request.staging_parent, request.staging_policy)
         .map_err(UpdatePipelineError::Staging)?;
     staging
-        .write_file(staged_relative_path, download_file)
+        .write_file(request.staged_relative_path, download_file)
         .map_err(UpdatePipelineError::Staging)?;
 
-    let staged_path = staging.root().join(staged_relative_path);
+    let staged_path = staging.root().join(request.staged_relative_path);
     let mut staged_file = File::open(staged_path).map_err(UpdatePipelineError::Io)?;
-    verify_package(manifest.package(), &mut staged_file)
+    verify_package(request.manifest.package(), &mut staged_file)
         .map_err(UpdatePipelineError::StagedPackageVerification)?;
 
     Ok(PreparedUpdate {
-        release_id: manifest.release_id().clone(),
-        version: manifest.version(),
+        release_id: request.manifest.release_id().clone(),
+        version: request.manifest.version(),
         staging_directory: staging.persist(),
     })
 }
@@ -259,16 +265,18 @@ mod tests {
         let (root, download_path, mut download_file) = test_paths()?;
 
         let prepared = prepare_update(
-            &manifest,
-            &signature,
-            &keyring,
-            &compatibility()?,
+            UpdateRequest {
+                manifest: &manifest,
+                signature: &signature,
+                keyring: &keyring,
+                compatibility: &compatibility()?,
+                download_config: DownloadConfig::default(),
+                staging_parent: &root,
+                staging_policy: StagingPolicy::new(2, 1024, 1024),
+                staged_relative_path: Path::new("package/update.bin"),
+            },
             &mut transport,
             &mut download_file,
-            DownloadConfig::default(),
-            &root,
-            StagingPolicy::new(2, 1024, 1024),
-            Path::new("package/update.bin"),
         )?;
 
         assert_eq!(transport.requests, 1);
@@ -300,16 +308,18 @@ mod tests {
         let (root, download_path, mut download_file) = test_paths()?;
 
         let result = prepare_update(
-            &manifest,
-            &signature,
-            &keyring,
-            &compatibility()?,
+            UpdateRequest {
+                manifest: &manifest,
+                signature: &signature,
+                keyring: &keyring,
+                compatibility: &compatibility()?,
+                download_config: DownloadConfig::default(),
+                staging_parent: &root,
+                staging_policy: StagingPolicy::new(2, 1024, 1024),
+                staged_relative_path: Path::new("package/update.bin"),
+            },
             &mut transport,
             &mut download_file,
-            DownloadConfig::default(),
-            &root,
-            StagingPolicy::new(2, 1024, 1024),
-            Path::new("package/update.bin"),
         );
 
         assert!(matches!(result, Err(UpdatePipelineError::Signature(_))));
@@ -339,16 +349,18 @@ mod tests {
         let (root, download_path, mut download_file) = test_paths()?;
 
         let result = prepare_update(
-            &manifest,
-            &signature,
-            &keyring,
-            &incompatible,
+            UpdateRequest {
+                manifest: &manifest,
+                signature: &signature,
+                keyring: &keyring,
+                compatibility: &incompatible,
+                download_config: DownloadConfig::default(),
+                staging_parent: &root,
+                staging_policy: StagingPolicy::new(2, 1024, 1024),
+                staged_relative_path: Path::new("package/update.bin"),
+            },
             &mut transport,
             &mut download_file,
-            DownloadConfig::default(),
-            &root,
-            StagingPolicy::new(2, 1024, 1024),
-            Path::new("package/update.bin"),
         );
 
         assert!(matches!(result, Err(UpdatePipelineError::Compatibility(_))));
