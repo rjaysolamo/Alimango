@@ -72,7 +72,8 @@ mod tests {
         type Error = Infallible;
 
         fn load(&mut self, max_bytes: usize) -> Result<Option<Vec<u8>>, Self::Error> {
-            Ok(self.bytes.as_ref().map(|bytes| bytes[..bytes.len().min(max_bytes)].to_vec()))
+            let _ = max_bytes;
+            Ok(self.bytes.clone())
         }
 
         fn compare_and_store(
