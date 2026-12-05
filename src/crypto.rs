@@ -416,8 +416,8 @@ mod tests {
 
     #[test]
     fn rejects_truncated_package() -> Result<(), VerificationError> {
-        let package = package(b"expected content")
-            .map_err(|_| VerificationError::DigestMismatch)?;
+        let package =
+            package(b"expected content").map_err(|_| VerificationError::DigestMismatch)?;
         assert!(matches!(
             verify_package(&package, &mut Cursor::new(b"short")),
             Err(VerificationError::PackageSizeMismatch { .. })
