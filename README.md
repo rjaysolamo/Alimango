@@ -188,3 +188,13 @@ and host boundary. It persists rollback intent before restoration, verifies the
 observed active release before confirming rollback, and keeps terminal states
 unchanged. Candidate discard is an idempotent host operation. See
 [STARTUP_RECOVERY_EXECUTION.md](STARTUP_RECOVERY_EXECUTION.md).
+
+
+### M14 — Startup and activation integration hardening
+
+M14 adds a single startup entry point that restores the durable coordinator,
+executes recovery, and returns the recovered coordinator only on success.
+Activation and rollback operations now re-observe the host's active release
+before confirming the corresponding journal transition. Unexpected results
+leave the last durable in-progress phase available for recovery. See
+[STARTUP_RECOVERY_EXECUTION.md](STARTUP_RECOVERY_EXECUTION.md).
