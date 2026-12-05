@@ -109,6 +109,16 @@ authenticated storage, or power-loss guarantees. Hosts must provide and test
 those platform-specific guarantees. See [JOURNAL_STORE.md](JOURNAL_STORE.md).
 
 
+### M9 — Fail-closed recovery state reconciliation
+
+M9 adds a typed recovery planner that compares a validated activation snapshot
+with the host's observed active release. It accepts only phase-appropriate
+states, produces an explicit recovery plan, and rejects unexpected active
+releases or invalid snapshots. It does not execute platform operations or claim
+that host observations are trustworthy by themselves. See
+[RECOVERY.md](RECOVERY.md).
+
+
 ## Development
 
 Install a current stable Rust toolchain with Cargo.
