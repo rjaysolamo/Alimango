@@ -82,6 +82,19 @@ concrete durable journal store or native application installer. See
 [ACTIVATION.md](ACTIVATION.md) for the required host contract and recovery rules.
 
 
+### M7 — Bounded journal serialization
+
+M7 adds a deterministic, dependency-free binary codec for M6 activation
+snapshots. Encoding and decoding validate the journal state, enforce a 512-byte
+maximum payload, and reject unknown tags, unsupported schemas, malformed
+identifiers, truncated data, and trailing bytes. Tests cover round trips across
+all activation phases and malformed-input rejection.
+
+M7 does not write files or claim durable storage. Hosts remain responsible for
+protected storage, serialized writers, platform-specific flush/replacement
+semantics, and fail-closed recovery. See [JOURNAL_STORAGE.md](JOURNAL_STORAGE.md).
+
+
 ## Development
 
 Install a current stable Rust toolchain with Cargo.
