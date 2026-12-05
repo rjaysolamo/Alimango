@@ -1,9 +1,10 @@
 //! ALIMANGO is a pure Rust application update engine.
 //!
-//! The library is developed incrementally. Network delivery, signature
-//! verification, and activation remain out of scope until their contracts
-//! are implemented and tested.
+//! Release authenticity and package integrity are verified before update
+//! delivery or activation is permitted. Platform-specific update behavior
+//! remains the responsibility of compliant host adapters.
 
 #![forbid(unsafe_code)]
 
+pub mod crypto;
 pub mod manifest;
