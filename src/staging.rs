@@ -183,7 +183,7 @@ impl Drop for StagingArea {
 }
 
 fn safe_components(path: &Path) -> Result<Vec<std::ffi::OsString>, StagingError> {
-    if path.as_os_str().is_empty() || path.to_string_lossy().contains('\\\\') {
+    if path.as_os_str().is_empty() || path.to_string_lossy().contains('\\') {
         return Err(StagingError::InvalidRelativePath);
     }
     let components: Vec<_> = path
@@ -291,7 +291,7 @@ mod tests {
     fn rejects_traversal_and_absolute_paths() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let mut stage = StagingArea::create(&parent, policy())?;
-        for path in ["../escape", "/absolute", "a/../../escape", "a\\\\escape"] {
+        for path in ["../escape", "/absolute", "a/../../escape", "a\\escape"] {
             assert!(matches!(stage.write_file(Path::new(path), &mut Cursor::new(b"x")), Err(StagingError::InvalidRelativePath)));
         }
         drop(stage);
