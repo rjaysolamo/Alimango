@@ -26,11 +26,7 @@ pub struct StagingPolicy {
 
 impl StagingPolicy {
     pub const fn new(max_files: u64, max_file_bytes: u64, max_total_bytes: u64) -> Self {
-        Self {
-            max_files,
-            max_file_bytes,
-            max_total_bytes,
-        }
+        Self { max_files, max_file_bytes, max_total_bytes }
     }
 }
 
@@ -139,9 +135,7 @@ impl StagingArea {
             reader,
             &mut file,
             self.policy.max_file_bytes,
-            self.policy
-                .max_total_bytes
-                .saturating_sub(self.bytes_written),
+            self.policy.max_total_bytes.saturating_sub(self.bytes_written),
         );
         let bytes = match result {
             Ok(bytes) => bytes,
@@ -189,7 +183,7 @@ impl Drop for StagingArea {
 }
 
 fn safe_components(path: &Path) -> Result<Vec<std::ffi::OsString>, StagingError> {
-    if path.as_os_str().is_empty() || path.to_string_lossy().contains('\\') {
+    if path.as_os_str().is_empty() || path.to_string_lossy().contains('\\\\') {
         return Err(StagingError::InvalidRelativePath);
     }
     let components: Vec<_> = path
@@ -212,9 +206,8 @@ fn ensure_private_directory(path: &Path) -> Result<(), StagingError> {
         Ok(_) => Err(StagingError::PathIsNotDirectory),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             fs::create_dir(path).map_err(StagingError::Io)?;
-            set_private_permissions(path).map_err(|error| {
+            set_private_permissions(path).inspect_err(|_| {
                 let _ = fs::remove_dir(path);
-                error
             })
         }
         Err(error) => Err(StagingError::Io(error)),
@@ -266,17 +259,13 @@ fn copy_bounded<R: Read>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{
-        io::Cursor,
-        sync::atomic::{AtomicU64, Ordering},
-    };
+    use std::{io::Cursor, sync::atomic::{AtomicU64, Ordering}};
 
     static NEXT_TEST_ID: AtomicU64 = AtomicU64::new(0);
 
     fn parent() -> Result<PathBuf, io::Error> {
         let id = NEXT_TEST_ID.fetch_add(1, Ordering::Relaxed);
-        let path =
-            std::env::temp_dir().join(format!("alimango-staging-test-{}-{id}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("alimango-staging-test-{}-{id}", std::process::id()));
         fs::create_dir(&path)?;
         Ok(path)
     }
@@ -289,10 +278,7 @@ mod tests {
     fn writes_nested_file_with_limits() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let mut stage = StagingArea::create(&parent, policy())?;
-        assert_eq!(
-            stage.write_file(Path::new("assets/app.bin"), &mut Cursor::new(b"payload"))?,
-            7
-        );
+        assert_eq!(stage.write_file(Path::new("assets/app.bin"), &mut Cursor::new(b"payload"))?, 7);
         assert_eq!(stage.files_written(), 1);
         assert_eq!(stage.bytes_written(), 7);
         assert_eq!(fs::read(stage.root().join("assets/app.bin"))?, b"payload");
@@ -305,11 +291,8 @@ mod tests {
     fn rejects_traversal_and_absolute_paths() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let mut stage = StagingArea::create(&parent, policy())?;
-        for path in ["../escape", "/absolute", "a/../../escape", "a\\escape"] {
-            assert!(matches!(
-                stage.write_file(Path::new(path), &mut Cursor::new(b"x")),
-                Err(StagingError::InvalidRelativePath)
-            ));
+        for path in ["../escape", "/absolute", "a/../../escape", "a\\\\escape"] {
+            assert!(matches!(stage.write_file(Path::new(path), &mut Cursor::new(b"x")), Err(StagingError::InvalidRelativePath)));
         }
         drop(stage);
         fs::remove_dir_all(parent)?;
@@ -321,10 +304,7 @@ mod tests {
         let parent = parent()?;
         let mut stage = StagingArea::create(&parent, policy())?;
         stage.write_file(Path::new("app.bin"), &mut Cursor::new(b"first"))?;
-        assert!(matches!(
-            stage.write_file(Path::new("app.bin"), &mut Cursor::new(b"other")),
-            Err(StagingError::Io(error)) if error.kind() == io::ErrorKind::AlreadyExists
-        ));
+        assert!(matches!(stage.write_file(Path::new("app.bin"), &mut Cursor::new(b"other")), Err(StagingError::Io(error)) if error.kind() == io::ErrorKind::AlreadyExists));
         drop(stage);
         fs::remove_dir_all(parent)?;
         Ok(())
@@ -334,15 +314,9 @@ mod tests {
     fn rejects_file_size_and_total_size_overflow() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let mut stage = StagingArea::create(&parent, policy())?;
-        assert!(matches!(
-            stage.write_file(Path::new("large.bin"), &mut Cursor::new(b"123456789")),
-            Err(StagingError::FileTooLarge)
-        ));
+        assert!(matches!(stage.write_file(Path::new("large.bin"), &mut Cursor::new(b"123456789")), Err(StagingError::FileTooLarge)));
         stage.write_file(Path::new("first.bin"), &mut Cursor::new(b"12345678"))?;
-        assert!(matches!(
-            stage.write_file(Path::new("second.bin"), &mut Cursor::new(b"12345")),
-            Err(StagingError::TotalSizeExceeded)
-        ));
+        assert!(matches!(stage.write_file(Path::new("second.bin"), &mut Cursor::new(b"12345")), Err(StagingError::TotalSizeExceeded)));
         drop(stage);
         fs::remove_dir_all(parent)?;
         Ok(())
@@ -353,10 +327,7 @@ mod tests {
         let parent = parent()?;
         let mut stage = StagingArea::create(&parent, StagingPolicy::new(1, 8, 12))?;
         stage.write_file(Path::new("one"), &mut Cursor::new(b"1"))?;
-        assert!(matches!(
-            stage.write_file(Path::new("two"), &mut Cursor::new(b"2")),
-            Err(StagingError::TooManyFiles)
-        ));
+        assert!(matches!(stage.write_file(Path::new("two"), &mut Cursor::new(b"2")), Err(StagingError::TooManyFiles)));
         drop(stage);
         fs::remove_dir_all(parent)?;
         Ok(())
@@ -366,11 +337,7 @@ mod tests {
     fn cleans_partial_file_after_size_failure() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let mut stage = StagingArea::create(&parent, policy())?;
-        assert!(
-            stage
-                .write_file(Path::new("partial.bin"), &mut Cursor::new(b"123456789"))
-                .is_err()
-        );
+        assert!(stage.write_file(Path::new("partial.bin"), &mut Cursor::new(b"123456789")).is_err());
         assert!(!stage.root().join("partial.bin").exists());
         drop(stage);
         fs::remove_dir_all(parent)?;
@@ -387,10 +354,7 @@ mod tests {
             fs::create_dir(&outside)?;
             let mut stage = StagingArea::create(&parent, policy())?;
             symlink(&outside, stage.root().join("link"))?;
-            assert!(matches!(
-                stage.write_file(Path::new("link/escape"), &mut Cursor::new(b"x")),
-                Err(StagingError::SymlinkNotAllowed)
-            ));
+            assert!(matches!(stage.write_file(Path::new("link/escape"), &mut Cursor::new(b"x")), Err(StagingError::SymlinkNotAllowed)));
             drop(stage);
             fs::remove_dir_all(parent)?;
         }
