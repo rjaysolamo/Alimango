@@ -1,7 +1,7 @@
 //! Archive entry validation and bounded extraction into private staging.
 //!
 //! Format-specific adapters parse archive metadata and expose entries in
-//!// archive order. This module owns policy enforcement and never follows links.
+//! archive order. This module owns policy enforcement and never follows links.
 
 use std::{
     error::Error,
@@ -282,7 +282,7 @@ mod tests {
         );
         assert!(matches!(
             extract_archive(vec![Ok(overrun)], &parent, limits, staging),
-            Err(ExtractionError::Staging(StagingError::FileTooLarge))
+            Err(ExtractionError::DeclaredSizeMismatch)
         ));
         assert_eq!(fs::read_dir(&parent)?.count(), 0);
         fs::remove_dir(parent)?;
