@@ -30,9 +30,17 @@ The following are design goals, not claims about functionality already implement
 5. Safe staging, activation, and rollback.
 6. Integration interfaces for supported host applications.
 
-## Development status
+## Current implementation
 
-ALIMANGO is at its initial repository-bootstrap stage. APIs and package formats are not yet stable.
+M1 introduces a typed release-manifest model with validation for:
+
+- Application and release identifiers.
+- Strict numeric MAJOR.MINOR.PATCH versions.
+- Release channels, target platforms, and CPU architectures.
+- HTTPS package locations, non-zero package sizes, and SHA-256 digest shape.
+- Supported manifest schema version.
+
+The current SHA-256 field is validated as metadata only. Package hashing, signature verification, wire-format parsing, and downloads are not implemented yet.
 
 ## Development
 
