@@ -7,7 +7,10 @@
 use std::{error::Error, fmt};
 
 use crate::{
-    activation::{ActivationPhase, coordinator::{ActivationCoordinator, ActivationCoordinatorError}},
+    activation::{
+        ActivationPhase,
+        coordinator::{ActivationCoordinator, ActivationCoordinatorError},
+    },
     journal_store::JournalStore,
 };
 
@@ -48,22 +51,24 @@ pub enum ActivationExecutionError<StoreError, HostError> {
     InvalidPhase,
 }
 
-impl<S: fmt::Display, H: fmt::Display> fmt::Display
-    for ActivationExecutionError<S, H>
-{
+impl<S: fmt::Display, H: fmt::Display> fmt::Display for ActivationExecutionError<S, H> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Coordinator(error) => write!(formatter, "activation coordination failed: {error}"),
+            Self::Coordinator(error) => {
+                write!(formatter, "activation coordination failed: {error}")
+            },
             Self::Host(error) => write!(formatter, "host activation operation failed: {error}"),
-            Self::ActiveReleaseMismatch => formatter.write_str("host active release does not match prepared activation state"),
-            Self::InvalidPhase => formatter.write_str("activation execution requires a prepared journal"),
+            Self::ActiveReleaseMismatch => {
+                formatter.write_str("host active release does not match prepared activation state")
+            },
+            Self::InvalidPhase => {
+                formatter.write_str("activation execution requires a prepared journal")
+            },
         }
     }
 }
 
-impl<S: Error + 'static, H: Error + 'static> Error
-    for ActivationExecutionError<S, H>
-{
+impl<S: Error + 'static, H: Error + 'static> Error for ActivationExecutionError<S, H> {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Coordinator(error) => Some(error),
@@ -95,9 +100,10 @@ where
     H: ActivationHost,
 {
     let (previous, candidate) = match coordinator.phase() {
-        ActivationPhase::Prepared { previous, candidate } => {
-            (previous.clone(), candidate.clone())
-        }
+        ActivationPhase::Prepared {
+            previous,
+            candidate,
+        } => (previous.clone(), candidate.clone()),
         _ => return Err(ActivationExecutionError::InvalidPhase),
     };
 
@@ -144,8 +150,8 @@ mod tests {
     use super::*;
     use crate::{
         activation::coordinator::ActivationCoordinator,
-        journal::{decode_snapshot, encode_snapshot},
-        journal_store::{JournalRepository, JournalStore},
+        journal::decode_snapshot,
+        journal_store::JournalRepository,
     };
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -174,7 +180,11 @@ mod tests {
         type Error = StoreError;
 
         fn load(&mut self, max_bytes: usize) -> Result<Option<Vec<u8>>, Self::Error> {
-            if self.bytes.as_ref().is_some_and(|bytes| bytes.len() > max_bytes) {
+            if self
+                .bytes
+                .as_ref()
+                .is_some_and(|bytes| bytes.len() > max_bytes)
+            {
                 return Err(StoreError::Failed);
             }
             Ok(self.bytes.clone())
@@ -185,7 +195,9 @@ mod tests {
             expected_generation: Option<u64>,
             encoded_snapshot: &[u8],
         ) -> Result<(), Self::Error> {
-            let actual = self.bytes.as_deref()
+            let actual = self
+                .bytes
+                .as_deref()
                 .map(decode_snapshot)
                 .transpose()
                 .map_err(|_| StoreError::Conflict)?
@@ -201,7 +213,6 @@ mod tests {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     enum HostError {
         ActivationFailed,
-        HealthCheckUnavailable,
         RestoreFailed,
     }
 
@@ -209,7 +220,6 @@ mod tests {
         fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
             formatter.write_str(match self {
                 Self::ActivationFailed => "activation failed",
-                Self::HealthCheckUnavailable => "health check unavailable",
                 Self::RestoreFailed => "restoration failed",
             })
         }
@@ -252,7 +262,9 @@ mod tests {
         }
     }
 
-    fn coordinator() -> Result<ActivationCoordinator<MemoryStore>, ActivationCoordinatorError<StoreError>> {
+    fn coordinator()
+    -> Result<ActivationCoordinator<MemoryStore>, ActivationCoordinatorError<StoreError>>
+    {
         ActivationCoordinator::prepare(
             JournalRepository::new(MemoryStore::default()),
             Some("stable-1"),
@@ -277,7 +289,10 @@ mod tests {
             execute_activation(&mut coordinator, &mut host)?,
             ActivationOutcome::Committed
         );
-        assert!(matches!(coordinator.phase(), ActivationPhase::Committed { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::Committed { .. }
+        ));
         assert_eq!(host.active.as_deref(), Some("candidate-2"));
         Ok(())
     }
@@ -290,7 +305,10 @@ mod tests {
             execute_activation(&mut coordinator, &mut host)?,
             ActivationOutcome::RolledBack
         );
-        assert!(matches!(coordinator.phase(), ActivationPhase::RolledBack { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::RolledBack { .. }
+        ));
         assert_eq!(host.active.as_deref(), Some("stable-1"));
         Ok(())
     }
@@ -304,7 +322,10 @@ mod tests {
             execute_activation(&mut coordinator, &mut host),
             Err(ActivationExecutionError::Host(HostError::ActivationFailed))
         ));
-        assert!(matches!(coordinator.phase(), ActivationPhase::Switching { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::Switching { .. }
+        ));
         Ok(())
     }
 
@@ -317,7 +338,10 @@ mod tests {
             execute_activation(&mut coordinator, &mut host),
             Err(ActivationExecutionError::ActiveReleaseMismatch)
         );
-        assert!(matches!(coordinator.phase(), ActivationPhase::Prepared { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::Prepared { .. }
+        ));
         Ok(())
     }
 
@@ -330,7 +354,10 @@ mod tests {
             execute_activation(&mut coordinator, &mut host),
             Err(ActivationExecutionError::Host(HostError::RestoreFailed))
         ));
-        assert!(matches!(coordinator.phase(), ActivationPhase::RollingBack { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::RollingBack { .. }
+        ));
         Ok(())
     }
 }
