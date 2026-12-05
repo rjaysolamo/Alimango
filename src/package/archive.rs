@@ -196,7 +196,7 @@ mod tests {
                 PathBuf::from("assets"),
                 ArchiveEntryKind::Directory,
                 0,
-                Cursor::new(b""),
+                Cursor::new(&b""[..]),
             )),
             file("assets/app.bin", b"payload")?,
         ];
