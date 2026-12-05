@@ -159,8 +159,7 @@ mod tests {
     }
 
     fn committed_snapshot() -> Result<ActivationSnapshot, ActivationError> {
-        let mut journal = awaiting_health_snapshot()
-            .and_then(ActivationJournal::restore)?;
+        let mut journal = awaiting_health_snapshot().and_then(ActivationJournal::restore)?;
         journal.commit()?;
         Ok(journal.snapshot())
     }
