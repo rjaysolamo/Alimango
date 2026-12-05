@@ -7,4 +7,5 @@
 #![forbid(unsafe_code)]
 
 pub mod crypto;
+pub mod downloader;
 pub mod manifest;
