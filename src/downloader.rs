@@ -260,9 +260,9 @@ impl Error for DownloadError {
 
 #[cfg(test)]
 mod tests {
-    use sha2::{Digest, Sha256};
     use super::*;
     use crate::manifest::{PackageFormat, Sha256Digest};
+    use sha2::{Digest, Sha256};
     use std::{
         collections::VecDeque,
         fs::OpenOptions,
