@@ -27,9 +27,9 @@ impl KeyId {
         let value = value.into();
         let valid = !value.is_empty()
             && value.len() <= 64
-            && value.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.')
-            });
+            && value
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
         if !valid {
             return Err(VerificationError::InvalidKeyId);
         }
@@ -67,11 +67,7 @@ impl TrustedKeyring {
         Self::default()
     }
 
-    pub fn insert(
-        &mut self,
-        key_id: KeyId,
-        public_key: [u8; 32],
-    ) -> Result<(), VerificationError> {
+    pub fn insert(&mut self, key_id: KeyId, public_key: [u8; 32]) -> Result<(), VerificationError> {
         if self.keys.contains_key(&key_id) {
             return Err(VerificationError::DuplicateKey);
         }
@@ -176,10 +172,7 @@ const fn format_tag(format: PackageFormat) -> u8 {
 ///
 /// The reader is consumed only up to the declared size plus one read chunk;
 /// oversized input is rejected immediately without buffering the whole file.
-pub fn verify_package<R: Read>(
-    package: &Package,
-    reader: &mut R,
-) -> Result<(), VerificationError> {
+pub fn verify_package<R: Read>(package: &Package, reader: &mut R) -> Result<(), VerificationError> {
     let mut hasher = Sha256::new();
     let mut buffer = [0_u8; READ_BUFFER_SIZE];
     let mut actual_size = 0_u64;
@@ -265,8 +258,8 @@ mod tests {
 
     use super::*;
     use crate::manifest::{
-        AppId, Architecture, HttpsUrl, ManifestDetails, Package, PackageFormat, Platform,
-        ReleaseId, Sha256Digest, Target, Version, CURRENT_SCHEMA_VERSION,
+        AppId, Architecture, CURRENT_SCHEMA_VERSION, HttpsUrl, ManifestDetails, Package,
+        PackageFormat, Platform, ReleaseId, Sha256Digest, Target, Version,
     };
 
     fn package(bytes: &[u8]) -> Result<Package, crate::manifest::ManifestError> {
@@ -291,17 +284,22 @@ mod tests {
     }
 
     #[test]
-    fn canonical_encoding_is_deterministic_and_domain_separated()
-    -> Result<(), VerificationError> {
-        let first = manifest(Version::new(1, 2, 3))
-            .map_err(|_| VerificationError::InvalidSignature)?;
-        let second = manifest(Version::new(1, 2, 3))
-            .map_err(|_| VerificationError::InvalidSignature)?;
-        let changed = manifest(Version::new(1, 2, 4))
-            .map_err(|_| VerificationError::InvalidSignature)?;
+    fn canonical_encoding_is_deterministic_and_domain_separated() -> Result<(), VerificationError> {
+        let first =
+            manifest(Version::new(1, 2, 3)).map_err(|_| VerificationError::InvalidSignature)?;
+        let second =
+            manifest(Version::new(1, 2, 3)).map_err(|_| VerificationError::InvalidSignature)?;
+        let changed =
+            manifest(Version::new(1, 2, 4)).map_err(|_| VerificationError::InvalidSignature)?;
 
-        assert_eq!(canonical_manifest_bytes(&first), canonical_manifest_bytes(&second));
-        assert_ne!(canonical_manifest_bytes(&first), canonical_manifest_bytes(&changed));
+        assert_eq!(
+            canonical_manifest_bytes(&first),
+            canonical_manifest_bytes(&second)
+        );
+        assert_ne!(
+            canonical_manifest_bytes(&first),
+            canonical_manifest_bytes(&changed)
+        );
         assert!(canonical_manifest_bytes(&first).starts_with(SIGNING_DOMAIN));
         Ok(())
     }
@@ -309,9 +307,11 @@ mod tests {
     #[test]
     fn verifies_signature_from_trusted_key() -> Result<(), VerificationError> {
         let signing_key = SigningKey::from_bytes(&[7_u8; 32]);
-        let manifest = manifest(Version::new(1, 2, 3))
-            .map_err(|_| VerificationError::InvalidSignature)?;
-        let signature_bytes = signing_key.sign(&canonical_manifest_bytes(&manifest)).to_bytes();
+        let manifest =
+            manifest(Version::new(1, 2, 3)).map_err(|_| VerificationError::InvalidSignature)?;
+        let signature_bytes = signing_key
+            .sign(&canonical_manifest_bytes(&manifest))
+            .to_bytes();
         let key_id = KeyId::new("release-2026")?;
         let signature = ReleaseSignature::new(key_id.clone(), signature_bytes);
         let mut keyring = TrustedKeyring::new();
@@ -323,14 +323,16 @@ mod tests {
     #[test]
     fn rejects_manifest_tampering() -> Result<(), VerificationError> {
         let signing_key = SigningKey::from_bytes(&[9_u8; 32]);
-        let original = manifest(Version::new(1, 2, 3))
-            .map_err(|_| VerificationError::InvalidSignature)?;
-        let modified = manifest(Version::new(1, 2, 4))
-            .map_err(|_| VerificationError::InvalidSignature)?;
+        let original =
+            manifest(Version::new(1, 2, 3)).map_err(|_| VerificationError::InvalidSignature)?;
+        let modified =
+            manifest(Version::new(1, 2, 4)).map_err(|_| VerificationError::InvalidSignature)?;
         let key_id = KeyId::new("release-key")?;
         let signature = ReleaseSignature::new(
             key_id.clone(),
-            signing_key.sign(&canonical_manifest_bytes(&original)).to_bytes(),
+            signing_key
+                .sign(&canonical_manifest_bytes(&original))
+                .to_bytes(),
         );
         let mut keyring = TrustedKeyring::new();
         keyring.insert(key_id, signing_key.verifying_key().to_bytes())?;
@@ -345,12 +347,14 @@ mod tests {
     #[test]
     fn rejects_unknown_and_revoked_keys() -> Result<(), VerificationError> {
         let signing_key = SigningKey::from_bytes(&[3_u8; 32]);
-        let manifest = manifest(Version::new(1, 0, 0))
-            .map_err(|_| VerificationError::InvalidSignature)?;
+        let manifest =
+            manifest(Version::new(1, 0, 0)).map_err(|_| VerificationError::InvalidSignature)?;
         let key_id = KeyId::new("rotated-key")?;
         let signature = ReleaseSignature::new(
             key_id.clone(),
-            signing_key.sign(&canonical_manifest_bytes(&manifest)).to_bytes(),
+            signing_key
+                .sign(&canonical_manifest_bytes(&manifest))
+                .to_bytes(),
         );
         let mut keyring = TrustedKeyring::new();
 
@@ -401,8 +405,8 @@ mod tests {
 
     #[test]
     fn rejects_digest_mismatch_when_size_matches() -> Result<(), VerificationError> {
-        let package = package(b"expected content")
-            .map_err(|_| VerificationError::DigestMismatch)?;
+        let package =
+            package(b"expected content").map_err(|_| VerificationError::DigestMismatch)?;
         assert!(matches!(
             verify_package(&package, &mut Cursor::new(b"tampered content")),
             Err(VerificationError::DigestMismatch)
