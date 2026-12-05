@@ -77,3 +77,132 @@ impl CompatibilityPolicy {
         Ok(())
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::manifest::{
+        Architecture, CURRENT_SCHEMA_VERSION, HttpsUrl, ManifestDetails, Package, Platform,
+        ReleaseId, Sha256Digest,
+    };
+
+    fn manifest(
+        app_id: &str,
+        target: Target,
+        channel: ReleaseChannel,
+        version: Version,
+        format: PackageFormat,
+    ) -> Result<Manifest, crate::manifest::ManifestError> {
+        Manifest::new(ManifestDetails {
+            schema_version: CURRENT_SCHEMA_VERSION,
+            app_id: AppId::new(app_id)?,
+            release_id: ReleaseId::new("release-002")?,
+            version,
+            channel,
+            target,
+            package: Package::new(
+                HttpsUrl::new("https://updates.example.com/package")?,
+                1,
+                Sha256Digest::new("a".repeat(64))?,
+                format,
+            )?,
+        })
+    }
+
+    fn policy() -> Result<CompatibilityPolicy, crate::manifest::ManifestError> {
+        Ok(CompatibilityPolicy::new(
+            AppId::new("ph.suki.mobile")?,
+            Target::new(Platform::Android, Architecture::Arm64),
+            ReleaseChannel::Stable,
+            Version::new(1, 2, 0),
+            vec![PackageFormat::Zip, PackageFormat::Raw],
+        ))
+    }
+
+    #[test]
+    fn accepts_matching_newer_release() -> Result<(), Box<dyn std::error::Error>> {
+        let candidate = manifest(
+            "ph.suki.mobile",
+            Target::new(Platform::Android, Architecture::Arm64),
+            ReleaseChannel::Stable,
+            Version::new(1, 3, 0),
+            PackageFormat::Zip,
+        )?;
+        policy()?.validate(&candidate)?;
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_different_application() -> Result<(), Box<dyn std::error::Error>> {
+        let candidate = manifest(
+            "ph.other.mobile",
+            Target::new(Platform::Android, Architecture::Arm64),
+            ReleaseChannel::Stable,
+            Version::new(1, 3, 0),
+            PackageFormat::Zip,
+        )?;
+        assert_eq!(policy()?.validate(&candidate), Err(CompatibilityError::WrongApplication));
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_platform_and_architecture_mismatch() -> Result<(), Box<dyn std::error::Error>> {
+        let candidate = manifest(
+            "ph.suki.mobile",
+            Target::new(Platform::Android, Architecture::X86_64),
+            ReleaseChannel::Stable,
+            Version::new(1, 3, 0),
+            PackageFormat::Zip,
+        )?;
+        assert_eq!(policy()?.validate(&candidate), Err(CompatibilityError::WrongTarget));
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_channel_mismatch() -> Result<(), Box<dyn std::error::Error>> {
+        let candidate = manifest(
+            "ph.suki.mobile",
+            Target::new(Platform::Android, Architecture::Arm64),
+            ReleaseChannel::Beta,
+            Version::new(1, 3, 0),
+            PackageFormat::Zip,
+        )?;
+        assert_eq!(policy()?.validate(&candidate), Err(CompatibilityError::WrongChannel));
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_unsupported_package_format() -> Result<(), Box<dyn std::error::Error>> {
+        let candidate = manifest(
+            "ph.suki.mobile",
+            Target::new(Platform::Android, Architecture::Arm64),
+            ReleaseChannel::Stable,
+            Version::new(1, 3, 0),
+            PackageFormat::TarGz,
+        )?;
+        assert_eq!(
+            policy()?.validate(&candidate),
+            Err(CompatibilityError::UnsupportedPackageFormat)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_same_or_older_versions() -> Result<(), Box<dyn std::error::Error>> {
+        for version in [Version::new(1, 2, 0), Version::new(1, 1, 99)] {
+            let candidate = manifest(
+                "ph.suki.mobile",
+                Target::new(Platform::Android, Architecture::Arm64),
+                ReleaseChannel::Stable,
+                version,
+                PackageFormat::Zip,
+            )?;
+            assert_eq!(
+                policy()?.validate(&candidate),
+                Err(CompatibilityError::NotNewerRelease)
+            );
+        }
+        Ok(())
+    }
+}
