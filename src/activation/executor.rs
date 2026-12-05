@@ -119,6 +119,12 @@ where
         .map_err(ActivationExecutionError::Coordinator)?;
     host.activate(&candidate)
         .map_err(ActivationExecutionError::Host)?;
+    let observed = host
+        .active_release()
+        .map_err(ActivationExecutionError::Host)?;
+    if observed.as_deref() != Some(candidate.as_str()) {
+        return Err(ActivationExecutionError::ActiveReleaseMismatch);
+    }
     coordinator
         .confirm_switched()
         .map_err(ActivationExecutionError::Coordinator)?;
@@ -138,6 +144,12 @@ where
         .map_err(ActivationExecutionError::Coordinator)?;
     host.restore(previous.as_deref())
         .map_err(ActivationExecutionError::Host)?;
+    let observed = host
+        .active_release()
+        .map_err(ActivationExecutionError::Host)?;
+    if observed != previous {
+        return Err(ActivationExecutionError::ActiveReleaseMismatch);
+    }
     coordinator
         .confirm_rollback()
         .map_err(ActivationExecutionError::Coordinator)?;
@@ -231,6 +243,8 @@ mod tests {
         healthy: bool,
         fail_activation: bool,
         fail_restore: bool,
+        activation_mismatch: bool,
+        restore_mismatch: bool,
     }
 
     impl ActivationHost for FakeHost {
@@ -244,7 +258,11 @@ mod tests {
             if self.fail_activation {
                 return Err(HostError::ActivationFailed);
             }
-            self.active = Some(candidate.to_owned());
+            self.active = if self.activation_mismatch {
+                Some("unexpected".to_owned())
+            } else {
+                Some(candidate.to_owned())
+            };
             Ok(())
         }
 
@@ -256,7 +274,11 @@ mod tests {
             if self.fail_restore {
                 return Err(HostError::RestoreFailed);
             }
-            self.active = previous.map(str::to_owned);
+            self.active = if self.restore_mismatch {
+                Some("unexpected".to_owned())
+            } else {
+                previous.map(str::to_owned)
+            };
             Ok(())
         }
     }
@@ -276,6 +298,8 @@ mod tests {
             healthy,
             fail_activation: false,
             fail_restore: false,
+            activation_mismatch: false,
+            restore_mismatch: false,
         }
     }
 
@@ -323,6 +347,38 @@ mod tests {
         assert!(matches!(
             coordinator.phase(),
             ActivationPhase::Switching { .. }
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn activation_result_is_verified_before_health_check() -> Result<(), Box<dyn Error>> {
+        let mut coordinator = coordinator()?;
+        let mut host = host(true);
+        host.activation_mismatch = true;
+        assert_eq!(
+            execute_activation(&mut coordinator, &mut host),
+            Err(ActivationExecutionError::ActiveReleaseMismatch)
+        );
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::Switching { .. }
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn restoration_result_is_verified_before_rollback_confirmation() -> Result<(), Box<dyn Error>> {
+        let mut coordinator = coordinator()?;
+        let mut host = host(false);
+        host.restore_mismatch = true;
+        assert_eq!(
+            execute_activation(&mut coordinator, &mut host),
+            Err(ActivationExecutionError::ActiveReleaseMismatch)
+        );
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::RollingBack { .. }
         ));
         Ok(())
     }

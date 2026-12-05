@@ -12,7 +12,9 @@ src/
 ├── activation/
 │   ├── mod.rs
 │   ├── coordinator.rs
+│   ├── executor.rs
 │   ├── recovery.rs
+│   ├── recovery_executor.rs
 │   └── startup.rs
 ├── package/
 │   ├── mod.rs
@@ -32,7 +34,8 @@ src/
 ## Responsibilities
 
 - **activation** owns the activation state machine, durable transition
-  coordinator, recovery reconciliation, and startup recovery planning.
+  coordinator, activation execution, recovery reconciliation and execution,
+  and the fail-closed startup recovery entry point.
 - **package** owns bounded package delivery and safe filesystem staging.
 - **persistence** owns the bounded journal codec and generation-aware storage
   repository boundary.
