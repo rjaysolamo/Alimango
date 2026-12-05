@@ -54,6 +54,10 @@ M3 adds a bounded streaming downloader over a strict HTTPS transport interface. 
 
 The transport interface does not implement TLS itself. Host adapters must enforce certificate-chain and hostname verification, HTTPS-only redirects, and finite connection/read timeouts. A concrete network adapter and package extraction are outside this milestone.
 
+### M4 — Platform and application compatibility
+
+M4 adds a fail-closed compatibility policy that checks the manifest's application identifier, exact platform/architecture target, release channel, supported package format, and strictly newer version against host-provided installation constraints. Compatibility is a separate gate from signature verification: callers must verify authenticity before trusting a manifest, then validate compatibility before downloading or activating it. The host supplies its accepted package formats and current installation state. M4 does not infer OS API-level compatibility or claim that a package can replace a native application binary; platform-approved installation remains the host's responsibility.
+
 ## Development
 
 Install a current stable Rust toolchain with Cargo.
