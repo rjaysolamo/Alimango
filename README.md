@@ -41,7 +41,7 @@ M1 provides typed application/release identifiers, strict numeric versions, rele
 M2 adds:
 
 - Ed25519 verification of release manifests against an explicit trusted-key registry.
-- A deterministic binary signing representation with the domain prefix `ALIMANGO-MANIFEST-V1\\0`.
+- A deterministic binary signing representation with the domain prefix `ALIMANGO-MANIFEST-V1\0`.
 - SHA-256 package verification using bounded-memory streaming reads.
 - Key identifier validation, duplicate-key rejection, and explicit key removal for revocation/rotation workflows.
 - Tests covering deterministic encoding, signature tampering, unknown/revoked keys, duplicate keys, package truncation, size mismatch, and digest mismatch.
