@@ -130,6 +130,17 @@ a plan only and performs no platform side effects. See
 [STARTUP_RECOVERY.md](STARTUP_RECOVERY.md).
 
 
+### M11 — Durable activation coordinator
+
+M11 adds an activation coordinator that composes the M6 state machine with the
+M8 generation-aware journal repository. It persists the initial Prepared state
+and every subsequent transition before exposing the new in-memory phase. The
+host performs the associated platform operation between intent and confirmation
+calls. Failed persistence leaves the coordinator's in-memory journal unchanged.
+The coordinator does not execute platform operations or claim storage durability
+beyond the host adapter's contract. See [ACTIVATION_COORDINATOR.md](ACTIVATION_COORDINATOR.md).
+
+
 ## Development
 
 Install a current stable Rust toolchain with Cargo.
