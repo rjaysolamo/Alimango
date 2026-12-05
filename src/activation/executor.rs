@@ -368,8 +368,7 @@ mod tests {
     }
 
     #[test]
-    fn restoration_result_is_verified_before_rollback_confirmation()
-    -> Result<(), Box<dyn Error>> {
+    fn restoration_result_is_verified_before_rollback_confirmation() -> Result<(), Box<dyn Error>> {
         let mut coordinator = coordinator()?;
         let mut host = host(false);
         host.restore_mismatch = true;
