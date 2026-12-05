@@ -7,7 +7,7 @@ use std::{error::Error, fmt};
 
 use crate::{
     activation::ActivationSnapshot,
-    journal::{decode_snapshot, encode_snapshot, JournalCodecError},
+    journal::{JournalCodecError, decode_snapshot, encode_snapshot},
 };
 
 pub const MAX_JOURNAL_BYTES: usize = 512;
@@ -67,9 +67,7 @@ impl<S: JournalStore> JournalRepository<S> {
     }
 
     /// Loads and validates the persisted snapshot; corrupt data is never ignored.
-    pub fn load(
-        &mut self,
-    ) -> Result<Option<ActivationSnapshot>, JournalRepositoryError<S::Error>> {
+    pub fn load(&mut self) -> Result<Option<ActivationSnapshot>, JournalRepositoryError<S::Error>> {
         let Some(bytes) = self
             .store
             .load(MAX_JOURNAL_BYTES)
@@ -144,7 +142,11 @@ mod tests {
         type Error = MemoryStoreError;
 
         fn load(&mut self, max_bytes: usize) -> Result<Option<Vec<u8>>, Self::Error> {
-            if self.bytes.as_ref().is_some_and(|bytes| bytes.len() > max_bytes) {
+            if self
+                .bytes
+                .as_ref()
+                .is_some_and(|bytes| bytes.len() > max_bytes)
+            {
                 return Err(MemoryStoreError::ReadLimitExceeded);
             }
             Ok(self.bytes.clone())
