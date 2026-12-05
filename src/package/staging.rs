@@ -188,6 +188,10 @@ impl Drop for StagingArea {
     }
 }
 
+pub(crate) fn validate_relative_path(path: &Path) -> Result<(), StagingError> {
+    safe_components(path).map(|_| ())
+}
+
 fn safe_components(path: &Path) -> Result<Vec<std::ffi::OsString>, StagingError> {
     if path.as_os_str().is_empty() || path.to_string_lossy().contains('\\') {
         return Err(StagingError::InvalidRelativePath);
