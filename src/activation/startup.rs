@@ -76,6 +76,15 @@ impl<S: Error + 'static, H: Error + 'static> Error for StartupExecutionError<S, 
     }
 }
 
+/// Result type for the integrated startup recovery entry point.
+pub type StartupRecoveryResult<S, H> = Result<
+    (ActivationCoordinator<S>, RecoveryOutcome),
+    StartupExecutionError<S::Error, H::Error>,
+>
+where
+    S: JournalStore,
+    H: ActivationRecoveryHost;
+
 /// Restores the durable coordinator and completes recovery before the caller
 /// makes the application available.
 ///
@@ -85,7 +94,7 @@ impl<S: Error + 'static, H: Error + 'static> Error for StartupExecutionError<S, 
 pub fn recover_startup<S, H>(
     repository: JournalRepository<S>,
     host: &mut H,
-) -> Result<(ActivationCoordinator<S>, RecoveryOutcome), StartupExecutionError<S::Error, H::Error>>
+) -> StartupRecoveryResult<S, H>
 where
     S: JournalStore,
     H: ActivationRecoveryHost,
