@@ -87,10 +87,7 @@ impl StagingArea {
             return Err(StagingError::InvalidPolicy);
         }
         let parent = fs::canonicalize(parent).map_err(StagingError::Io)?;
-        if !fs::metadata(&parent)
-            .map_err(StagingError::Io)?
-            .is_dir()
-        {
+        if !fs::metadata(&parent).map_err(StagingError::Io)?.is_dir() {
             return Err(StagingError::PathIsNotDirectory);
         }
 
@@ -130,9 +127,7 @@ impl StagingArea {
             parent.push(component);
             ensure_private_directory(&parent)?;
         }
-        let file_name = components
-            .last()
-            .ok_or(StagingError::InvalidRelativePath)?;
+        let file_name = components.last().ok_or(StagingError::InvalidRelativePath)?;
         let destination = parent.join(file_name);
         let mut file = OpenOptions::new()
             .write(true)
@@ -144,7 +139,9 @@ impl StagingArea {
             reader,
             &mut file,
             self.policy.max_file_bytes,
-            self.policy.max_total_bytes.saturating_sub(self.bytes_written),
+            self.policy
+                .max_total_bytes
+                .saturating_sub(self.bytes_written),
         );
         let bytes = match result {
             Ok(bytes) => bytes,
@@ -210,9 +207,7 @@ fn safe_components(path: &Path) -> Result<Vec<std::ffi::OsString>, StagingError>
 
 fn ensure_private_directory(path: &Path) -> Result<(), StagingError> {
     match fs::symlink_metadata(path) {
-        Ok(metadata) if metadata.file_type().is_symlink() => {
-            Err(StagingError::SymlinkNotAllowed)
-        }
+        Ok(metadata) if metadata.file_type().is_symlink() => Err(StagingError::SymlinkNotAllowed),
         Ok(metadata) if metadata.is_dir() => Ok(()),
         Ok(_) => Err(StagingError::PathIsNotDirectory),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
@@ -230,8 +225,7 @@ fn set_private_permissions(path: &Path) -> Result<(), StagingError> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o700))
-            .map_err(StagingError::Io)?;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).map_err(StagingError::Io)?;
     }
     #[cfg(not(unix))]
     {
@@ -281,10 +275,8 @@ mod tests {
 
     fn parent() -> Result<PathBuf, io::Error> {
         let id = NEXT_TEST_ID.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!(
-            "alimango-staging-test-{}-{id}",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("alimango-staging-test-{}-{id}", std::process::id()));
         fs::create_dir(&path)?;
         Ok(path)
     }
@@ -374,9 +366,11 @@ mod tests {
     fn cleans_partial_file_after_size_failure() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let mut stage = StagingArea::create(&parent, policy())?;
-        assert!(stage
-            .write_file(Path::new("partial.bin"), &mut Cursor::new(b"123456789"))
-            .is_err());
+        assert!(
+            stage
+                .write_file(Path::new("partial.bin"), &mut Cursor::new(b"123456789"))
+                .is_err()
+        );
         assert!(!stage.root().join("partial.bin").exists());
         drop(stage);
         fs::remove_dir_all(parent)?;
