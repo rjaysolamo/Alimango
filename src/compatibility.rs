@@ -1,6 +1,6 @@
 //! Fail-closed release compatibility checks performed before installation.
- //!
- //! Compatibility is evaluated independently from authenticity: callers must
+//!
+//! Compatibility is evaluated independently from authenticity: callers must
  //! verify the manifest signature before relying on a successful decision.
 
 use std::fmt;
@@ -77,7 +77,6 @@ impl CompatibilityPolicy {
         Ok(())
     }
 }
-
 
 #[cfg(test)]
 mod tests {
