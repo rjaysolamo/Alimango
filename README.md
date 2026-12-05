@@ -163,3 +163,8 @@ Please report suspected vulnerabilities privately rather than publishing exploit
 ## License
 
 No license has been selected yet. Until one is added, do not assume that the repository grants permission to use, modify, or redistribute its contents.
+
+
+## Source architecture
+
+The Rust implementation is organized by domain. See [ARCHITECTURE.md](ARCHITECTURE.md) for the module tree, responsibilities, and dependency boundaries.
