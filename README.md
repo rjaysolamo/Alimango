@@ -58,6 +58,13 @@ The transport interface does not implement TLS itself. Host adapters must enforc
 
 M4 adds a fail-closed compatibility policy that checks the manifest's application identifier, exact platform/architecture target, release channel, supported package format, and strictly newer version against host-provided installation constraints. Compatibility is a separate gate from signature verification: callers must verify authenticity before trusting a manifest, then validate compatibility before downloading or activating it. The host supplies its accepted package formats and current installation state. M4 does not infer OS API-level compatibility or claim that a package can replace a native application binary; platform-approved installation remains the host's responsibility.
 
+### M5 — Safe package staging
+
+M5 adds a bounded filesystem staging boundary for already-verified package contents. It creates a uniquely named private staging directory, accepts only normalized relative paths, rejects traversal and symlinked parent components, creates files exclusively (never overwriting existing entries), enforces per-file, total-byte, and file-count limits, syncs completed files, removes partial files after write failures, and cleans unpersisted staging directories on drop. The caller must explicitly persist a completed staging directory.
+
+M5 intentionally does not parse ZIP/TAR archives, follow archive links, activate a release, replace native application binaries, or implement rollback. Archive adapters must validate entry types and metadata and route regular-file contents through this bounded staging API. Platform-specific activation is a later milestone.
+
+
 ## Development
 
 Install a current stable Rust toolchain with Cargo.
