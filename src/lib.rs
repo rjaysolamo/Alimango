@@ -15,3 +15,4 @@ pub mod compatibility;
 pub mod crypto;
 pub mod downloader;
 pub mod manifest;
+pub mod staging;
