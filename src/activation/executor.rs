@@ -56,14 +56,14 @@ impl<S: fmt::Display, H: fmt::Display> fmt::Display for ActivationExecutionError
         match self {
             Self::Coordinator(error) => {
                 write!(formatter, "activation coordination failed: {error}")
-            },
+            }
             Self::Host(error) => write!(formatter, "host activation operation failed: {error}"),
             Self::ActiveReleaseMismatch => {
                 formatter.write_str("host active release does not match prepared activation state")
-            },
+            }
             Self::InvalidPhase => {
                 formatter.write_str("activation execution requires a prepared journal")
-            },
+            }
         }
     }
 }
@@ -149,8 +149,7 @@ where
 mod tests {
     use super::*;
     use crate::{
-        activation::coordinator::ActivationCoordinator,
-        journal::decode_snapshot,
+        activation::coordinator::ActivationCoordinator, journal::decode_snapshot,
         journal_store::JournalRepository,
     };
 
@@ -263,8 +262,7 @@ mod tests {
     }
 
     fn coordinator()
-    -> Result<ActivationCoordinator<MemoryStore>, ActivationCoordinatorError<StoreError>>
-    {
+    -> Result<ActivationCoordinator<MemoryStore>, ActivationCoordinatorError<StoreError>> {
         ActivationCoordinator::prepare(
             JournalRepository::new(MemoryStore::default()),
             Some("stable-1"),
