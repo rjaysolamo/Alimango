@@ -177,8 +177,10 @@ impl ActivationJournal {
 
     /// Records rollback intent before the host restores the previous active release.
     pub fn begin_rollback(&mut self) -> Result<(), ActivationError> {
-        let ActivationPhase::AwaitingHealthCheck { previous, candidate } =
-            &self.snapshot.phase
+        let ActivationPhase::AwaitingHealthCheck {
+            previous,
+            candidate,
+        } = &self.snapshot.phase
         else {
             return Err(ActivationError::InvalidTransition);
         };
