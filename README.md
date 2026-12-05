@@ -168,3 +168,14 @@ No license has been selected yet. Until one is added, do not assume that the rep
 ## Source architecture
 
 The Rust implementation is organized by domain. See [ARCHITECTURE.md](ARCHITECTURE.md) for the module tree, responsibilities, and dependency boundaries.
+
+
+### M12 — Bounded activation execution
+
+M12 adds a pure Rust `ActivationHost` interface and executor that enforce the
+durable journal ordering around host activation, bounded health checks, and
+rollback. The executor verifies the observed active release before persisting
+switch intent. Host-operation failures leave the last persisted phase available
+for startup recovery; uncertain operations are never blindly retried. M12 does
+not implement a native adapter, filesystem switching, process locking, or
+cross-platform durability. See [ACTIVATION_EXECUTION.md](ACTIVATION_EXECUTION.md).
