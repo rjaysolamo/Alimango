@@ -20,6 +20,7 @@ pub mod activation;
 pub mod package;
 pub mod persistence;
 pub mod release;
+pub mod update;
 
 // Backward-compatible module paths for existing consumers.
 pub use activation::{coordinator, recovery, startup};
