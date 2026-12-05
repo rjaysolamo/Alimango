@@ -179,3 +179,12 @@ switch intent. Host-operation failures leave the last persisted phase available
 for startup recovery; uncertain operations are never blindly retried. M12 does
 not implement a native adapter, filesystem switching, process locking, or
 cross-platform durability. See [ACTIVATION_EXECUTION.md](ACTIVATION_EXECUTION.md).
+
+
+### M13 — Startup recovery execution
+
+M13 executes validated startup recovery plans through the durable coordinator
+and host boundary. It persists rollback intent before restoration, verifies the
+observed active release before confirming rollback, and keeps terminal states
+unchanged. Candidate discard is an idempotent host operation. See
+[STARTUP_RECOVERY_EXECUTION.md](STARTUP_RECOVERY_EXECUTION.md).

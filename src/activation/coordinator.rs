@@ -113,6 +113,11 @@ impl<S: JournalStore> ActivationCoordinator<S> {
         self.transition(ActivationJournal::begin_rollback)
     }
 
+    /// Persists rollback intent while recovering an interrupted Switching phase.
+    pub fn begin_recovery_rollback(&mut self) -> Result<(), ActivationCoordinatorError<S::Error>> {
+        self.transition(ActivationJournal::begin_recovery_rollback)
+    }
+
     /// Persists RolledBack after the host confirms restoration is durable.
     pub fn confirm_rollback(&mut self) -> Result<(), ActivationCoordinatorError<S::Error>> {
         self.transition(ActivationJournal::confirm_rollback)

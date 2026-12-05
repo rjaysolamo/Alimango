@@ -6,6 +6,7 @@
 pub mod coordinator;
 pub mod executor;
 pub mod recovery;
+pub mod recovery_executor;
 pub mod startup;
 
 use std::{error::Error, fmt};
@@ -195,6 +196,21 @@ impl ActivationJournal {
         })
     }
 
+    /// Persists rollback intent when startup finds an interrupted Switching phase.
+    pub fn begin_recovery_rollback(&mut self) -> Result<(), ActivationError> {
+        let ActivationPhase::Switching {
+            previous,
+            candidate,
+        } = &self.snapshot.phase
+        else {
+            return Err(ActivationError::InvalidTransition);
+        };
+        self.transition(ActivationPhase::RollingBack {
+            previous: previous.clone(),
+            rejected: candidate.clone(),
+        })
+    }
+
     /// Completes the journal only after the host confirms restoration or deactivation.
     pub fn confirm_rollback(&mut self) -> Result<(), ActivationError> {
         let ActivationPhase::RollingBack { previous, rejected } = &self.snapshot.phase else {
@@ -231,30 +247,48 @@ impl ActivationJournal {
 }
 
 fn validate_snapshot(snapshot: &ActivationSnapshot) -> Result<(), ActivationError> {
-    let (previous, current, generation) = match &snapshot.phase {
+    let (previous, current, valid_generation) = match &snapshot.phase {
         ActivationPhase::Prepared {
             previous,
             candidate,
-        } => (previous.as_deref(), Some(candidate.as_str()), 0),
+        } => (
+            previous.as_deref(),
+            Some(candidate.as_str()),
+            snapshot.generation == 0,
+        ),
         ActivationPhase::Switching {
             previous,
             candidate,
-        } => (previous.as_deref(), Some(candidate.as_str()), 1),
+        } => (
+            previous.as_deref(),
+            Some(candidate.as_str()),
+            snapshot.generation == 1,
+        ),
         ActivationPhase::AwaitingHealthCheck {
             previous,
             candidate,
-        } => (previous.as_deref(), Some(candidate.as_str()), 2),
-        ActivationPhase::RollingBack { previous, rejected } => {
-            (previous.as_deref(), Some(rejected.as_str()), 3)
-        }
-        ActivationPhase::Committed { previous, current } => {
-            (previous.as_deref(), Some(current.as_str()), 3)
-        }
-        ActivationPhase::RolledBack { current, rejected } => {
-            (current.as_deref(), Some(rejected.as_str()), 4)
-        }
+        } => (
+            previous.as_deref(),
+            Some(candidate.as_str()),
+            snapshot.generation == 2,
+        ),
+        ActivationPhase::RollingBack { previous, rejected } => (
+            previous.as_deref(),
+            Some(rejected.as_str()),
+            matches!(snapshot.generation, 2 | 3),
+        ),
+        ActivationPhase::Committed { previous, current } => (
+            previous.as_deref(),
+            Some(current.as_str()),
+            snapshot.generation == 3,
+        ),
+        ActivationPhase::RolledBack { current, rejected } => (
+            current.as_deref(),
+            Some(rejected.as_str()),
+            matches!(snapshot.generation, 3 | 4),
+        ),
     };
-    if snapshot.generation != generation {
+    if !valid_generation {
         return Err(ActivationError::InvalidSnapshot);
     }
     if let Some(id) = previous {
