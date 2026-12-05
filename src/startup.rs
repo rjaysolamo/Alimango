@@ -21,8 +21,12 @@ impl<E: fmt::Display> fmt::Display for StartupRecoveryError<E> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::MissingJournal => formatter.write_str("activation journal is missing"),
-            Self::Journal(error) => write!(formatter, "startup journal validation failed: {error}"),
-            Self::Reconciliation(error) => write!(formatter, "startup recovery reconciliation failed: {error}"),
+            Self::Journal(error) => {
+                write!(formatter, "startup journal validation failed: {error}")
+            }
+            Self::Reconciliation(error) => {
+                write!(formatter, "startup recovery reconciliation failed: {error}")
+            }
         }
     }
 }
@@ -58,10 +62,7 @@ pub fn plan_startup_recovery<S: JournalStore>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        activation::ActivationJournal,
-        journal::encode_snapshot,
-    };
+    use crate::{activation::ActivationJournal, journal::encode_snapshot};
     use std::convert::Infallible;
 
     struct MemoryStore {
@@ -71,8 +72,7 @@ mod tests {
     impl JournalStore for MemoryStore {
         type Error = Infallible;
 
-        fn load(&mut self, max_bytes: usize) -> Result<Option<Vec<u8>>, Self::Error> {
-            let _ = max_bytes;
+        fn load(&mut self, _max_bytes: usize) -> Result<Option<Vec<u8>>, Self::Error> {
             Ok(self.bytes.clone())
         }
 
