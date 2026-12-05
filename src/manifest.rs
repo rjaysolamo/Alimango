@@ -96,9 +96,17 @@ impl Version {
         Self { major, minor, patch }
     }
 
-    pub const fn major(self) -> u64 { self.major }
-    pub const fn minor(self) -> u64 { self.minor }
-    pub const fn patch(self) -> u64 { self.patch }
+    pub const fn major(self) -> u64 {
+        self.major
+    }
+
+    pub const fn minor(self) -> u64 {
+        self.minor
+    }
+
+    pub const fn patch(self) -> u64 {
+        self.patch
+    }
 }
 
 impl FromStr for Version {
@@ -130,13 +138,27 @@ fn parse_version_part(value: Option<&str>) -> Result<u64, ManifestError> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ReleaseChannel { Stable, Beta, Alpha }
+pub enum ReleaseChannel {
+    Stable,
+    Beta,
+    Alpha,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Platform { Android, Ios, Linux, Macos, Windows }
+pub enum Platform {
+    Android,
+    Ios,
+    Linux,
+    Macos,
+    Windows,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Architecture { Arm64, X86_64, Wasm32 }
+pub enum Architecture {
+    Arm64,
+    X86_64,
+    Wasm32,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Target {
@@ -146,11 +168,19 @@ pub struct Target {
 
 impl Target {
     pub const fn new(platform: Platform, architecture: Architecture) -> Self {
-        Self { platform, architecture }
+        Self {
+            platform,
+            architecture,
+        }
     }
 
-    pub const fn platform(self) -> Platform { self.platform }
-    pub const fn architecture(self) -> Architecture { self.architecture }
+    pub const fn platform(self) -> Platform {
+        self.platform
+    }
+
+    pub const fn architecture(self) -> Architecture {
+        self.architecture
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -169,7 +199,9 @@ impl HttpsUrl {
                 !label.is_empty()
                     && !label.starts_with('-')
                     && !label.ends_with('-')
-                    && label.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+                    && label
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
             });
         let valid_port = authority
             .strip_prefix(host)
@@ -184,14 +216,18 @@ impl HttpsUrl {
         if !valid_host
             || !valid_port
             || authority.contains('@')
-            || value.bytes().any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control())
+            || value
+                .bytes()
+                .any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control())
         {
             return Err(ManifestError::InvalidPackageUrl);
         }
         Ok(Self(value))
     }
 
-    pub fn as_str(&self) -> &str { &self.0 }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -206,11 +242,17 @@ impl Sha256Digest {
         Ok(Self(value.to_ascii_lowercase()))
     }
 
-    pub fn as_str(&self) -> &str { &self.0 }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PackageFormat { Zip, TarGz, Raw }
+pub enum PackageFormat {
+    Zip,
+    TarGz,
+    Raw,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Package {
@@ -230,13 +272,29 @@ impl Package {
         if size_bytes == 0 {
             return Err(ManifestError::EmptyPackage);
         }
-        Ok(Self { url, size_bytes, sha256, format })
+        Ok(Self {
+            url,
+            size_bytes,
+            sha256,
+            format,
+        })
     }
 
-    pub fn url(&self) -> &HttpsUrl { &self.url }
-    pub const fn size_bytes(&self) -> u64 { self.size_bytes }
-    pub fn sha256(&self) -> &Sha256Digest { &self.sha256 }
-    pub const fn format(&self) -> PackageFormat { self.format }
+    pub fn url(&self) -> &HttpsUrl {
+        &self.url
+    }
+
+    pub const fn size_bytes(&self) -> u64 {
+        self.size_bytes
+    }
+
+    pub fn sha256(&self) -> &Sha256Digest {
+        &self.sha256
+    }
+
+    pub const fn format(&self) -> PackageFormat {
+        self.format
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -256,18 +314,40 @@ pub struct Manifest(ManifestDetails);
 impl Manifest {
     pub fn new(details: ManifestDetails) -> Result<Self, ManifestError> {
         if details.schema_version != CURRENT_SCHEMA_VERSION {
-            return Err(ManifestError::UnsupportedSchemaVersion(details.schema_version));
+            return Err(ManifestError::UnsupportedSchemaVersion(
+                details.schema_version,
+            ));
         }
         Ok(Self(details))
     }
 
-    pub const fn schema_version(&self) -> u32 { self.0.schema_version }
-    pub fn app_id(&self) -> &AppId { &self.0.app_id }
-    pub fn release_id(&self) -> &ReleaseId { &self.0.release_id }
-    pub const fn version(&self) -> Version { self.0.version }
-    pub const fn channel(&self) -> ReleaseChannel { self.0.channel }
-    pub const fn target(&self) -> Target { self.0.target }
-    pub fn package(&self) -> &Package { &self.0.package }
+    pub const fn schema_version(&self) -> u32 {
+        self.0.schema_version
+    }
+
+    pub fn app_id(&self) -> &AppId {
+        &self.0.app_id
+    }
+
+    pub fn release_id(&self) -> &ReleaseId {
+        &self.0.release_id
+    }
+
+    pub const fn version(&self) -> Version {
+        self.0.version
+    }
+
+    pub const fn channel(&self) -> ReleaseChannel {
+        self.0.channel
+    }
+
+    pub const fn target(&self) -> Target {
+        self.0.target
+    }
+
+    pub fn package(&self) -> &Package {
+        &self.0.package
+    }
 }
 
 #[cfg(test)]
