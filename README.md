@@ -32,15 +32,21 @@ The following are design goals, not claims about functionality already implement
 
 ## Current implementation
 
-M1 introduces a typed release-manifest model with validation for:
+### M1 — Validated release manifest
 
-- Application and release identifiers.
-- Strict numeric MAJOR.MINOR.PATCH versions.
-- Release channels, target platforms, and CPU architectures.
-- HTTPS package locations, non-zero package sizes, and SHA-256 digest shape.
-- Supported manifest schema version.
+M1 provides typed application/release identifiers, strict numeric versions, release channels, platform and architecture targets, HTTPS package locations, package metadata, SHA-256 digest shape validation, and schema-version validation.
 
-The current SHA-256 field is validated as metadata only. Package hashing, signature verification, wire-format parsing, and downloads are not implemented yet.
+### M2 — Cryptographic verification
+
+M2 adds:
+
+- Ed25519 verification of release manifests against an explicit trusted-key registry.
+- A deterministic binary signing representation with the domain prefix `ALIMANGO-MANIFEST-V1\0`.
+- SHA-256 package verification using bounded-memory streaming reads.
+- Key identifier validation, duplicate-key rejection, and explicit key removal for revocation/rotation workflows.
+- Tests covering deterministic encoding, signature tampering, unknown/revoked keys, duplicate keys, package truncation, size mismatch, and digest mismatch.
+
+The signing format includes every M1 manifest field. Changing any signed field invalidates the signature. The signature envelope's key ID selects a trusted key; it does not replace trust provisioning. Applications must provision trusted public keys through a secure channel. This milestone does not implement key distribution, remote key rotation, network downloads, package extraction, activation, or rollback.
 
 ## Development
 
