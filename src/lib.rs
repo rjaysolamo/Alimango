@@ -18,4 +18,5 @@ pub mod downloader;
 pub mod journal;
 pub mod journal_store;
 pub mod manifest;
+pub mod recovery;
 pub mod staging;
