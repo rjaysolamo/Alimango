@@ -18,6 +18,7 @@ src/
 │   └── startup.rs
 ├── package/
 │   ├── mod.rs
+│   ├── archive.rs
 │   ├── downloader.rs
 │   └── staging.rs
 ├── persistence/
@@ -36,7 +37,7 @@ src/
 - **activation** owns the activation state machine, durable transition
   coordinator, activation execution, recovery reconciliation and execution,
   and the fail-closed startup recovery entry point.
-- **package** owns bounded package delivery and safe filesystem staging.
+- **package** owns bounded package delivery, archive entry validation, secure extraction, and safe filesystem staging.
 - **persistence** owns the bounded journal codec and generation-aware storage
   repository boundary.
 - **release** owns manifest types, cryptographic authenticity/integrity
