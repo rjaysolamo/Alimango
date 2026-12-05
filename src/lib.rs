@@ -15,5 +15,6 @@ pub mod activation;
 pub mod compatibility;
 pub mod crypto;
 pub mod downloader;
+pub mod journal;
 pub mod manifest;
 pub mod staging;
