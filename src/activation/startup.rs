@@ -1,11 +1,17 @@
 //! Fail-closed startup recovery planning from persisted journal state.
 //!
-//! This module loads and validates the journal before reconciling it with the
-//! host's observed active release. It never performs platform side effects.
+//! This module provides fail-closed recovery planning and an integrated startup
+//! entry point that executes recovery before the application is exposed.
 
 use std::{error::Error, fmt};
 
 use crate::{
+    activation::{
+        coordinator::{ActivationCoordinator, ActivationCoordinatorError},
+        recovery_executor::{
+            ActivationRecoveryHost, RecoveryExecutionError, RecoveryOutcome, execute_recovery,
+        },
+    },
     journal_store::{JournalRepository, JournalRepositoryError, JournalStore},
     recovery::{RecoveryError, RecoveryPlan, reconcile_recovery},
 };
@@ -41,6 +47,56 @@ impl<E: Error + 'static> Error for StartupRecoveryError<E> {
     }
 }
 
+/// Errors returned while restoring and executing startup recovery.
+#[derive(Debug, PartialEq, Eq)]
+pub enum StartupExecutionError<S, H> {
+    Coordinator(ActivationCoordinatorError<S>),
+    Recovery(RecoveryExecutionError<S, H>),
+}
+
+impl<S: fmt::Display, H: fmt::Display> fmt::Display for StartupExecutionError<S, H> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Coordinator(error) => {
+                write!(formatter, "startup coordinator restore failed: {error}")
+            }
+            Self::Recovery(error) => {
+                write!(formatter, "startup recovery execution failed: {error}")
+            }
+        }
+    }
+}
+
+impl<S: Error + 'static, H: Error + 'static> Error for StartupExecutionError<S, H> {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Coordinator(error) => Some(error),
+            Self::Recovery(error) => Some(error),
+        }
+    }
+}
+
+/// Restores the durable coordinator and completes recovery before the caller
+/// makes the application available.
+///
+/// The returned coordinator is ready for subsequent activation work. Any
+/// restoration, host observation, health-check, or journal error is returned
+/// without permitting the caller to treat startup as recovered.
+pub fn recover_startup<S, H>(
+    repository: JournalRepository<S>,
+    host: &mut H,
+) -> Result<(ActivationCoordinator<S>, RecoveryOutcome), StartupExecutionError<S::Error, H::Error>>
+where
+    S: JournalStore,
+    H: ActivationRecoveryHost,
+{
+    let mut coordinator = ActivationCoordinator::restore(repository)
+        .map_err(StartupExecutionError::Coordinator)?;
+    let outcome =
+        execute_recovery(&mut coordinator, host).map_err(StartupExecutionError::Recovery)?;
+    Ok((coordinator, outcome))
+}
+
 /// Loads the persisted journal and produces a recovery plan for startup.
 ///
 /// A missing, unreadable, oversized, malformed, or inconsistent journal is an
@@ -62,7 +118,14 @@ pub fn plan_startup_recovery<S: JournalStore>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{activation::ActivationJournal, journal::encode_snapshot};
+    use crate::{
+        activation::{
+            ActivationJournal, ActivationPhase,
+            executor::ActivationHost,
+            recovery_executor::ActivationRecoveryHost,
+        },
+        journal::encode_snapshot,
+    };
     use std::convert::Infallible;
 
     struct MemoryStore {
@@ -103,6 +166,59 @@ mod tests {
                 keep_active: None,
             }
         );
+        Ok(())
+    }
+
+    #[derive(Default)]
+    struct StartupHost {
+        active: Option<String>,
+        discarded: Vec<String>,
+    }
+
+    impl ActivationHost for StartupHost {
+        type Error = Infallible;
+
+        fn active_release(&mut self) -> Result<Option<String>, Self::Error> {
+            Ok(self.active.clone())
+        }
+
+        fn activate(&mut self, candidate: &str) -> Result<(), Self::Error> {
+            self.active = Some(candidate.to_owned());
+            Ok(())
+        }
+
+        fn health_check(&mut self, _candidate: &str) -> Result<bool, Self::Error> {
+            Ok(true)
+        }
+
+        fn restore(&mut self, previous: Option<&str>) -> Result<(), Self::Error> {
+            self.active = previous.map(str::to_owned);
+            Ok(())
+        }
+    }
+
+    impl ActivationRecoveryHost for StartupHost {
+        fn discard_candidate(&mut self, candidate: &str) -> Result<(), Self::Error> {
+            self.discarded.push(candidate.to_owned());
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn recovery_entry_point_restores_and_executes_before_returning()
+    -> Result<(), Box<dyn Error>> {
+        let snapshot = ActivationJournal::prepare(None, "candidate")?.snapshot();
+        let repository = repository(Some(encode_snapshot(&snapshot)?));
+        let mut host = StartupHost::default();
+
+        let (coordinator, outcome) = recover_startup(repository, &mut host)?;
+
+        assert_eq!(outcome, RecoveryOutcome::CandidateDiscarded);
+        assert_eq!(host.discarded, vec!["candidate"]);
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::Prepared { .. }
+        ));
         Ok(())
     }
 
