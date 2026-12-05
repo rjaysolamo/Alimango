@@ -1,0 +1,10 @@
+[package]
+name = "alimango"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A pure Rust, platform-compliant application update engine"
+license = "UNLICENSED"
+
+[lib]
+path = "src/lib.rs"
