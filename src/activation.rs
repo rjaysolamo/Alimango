@@ -10,12 +10,30 @@ const JOURNAL_SCHEMA_VERSION: u16 = 1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ActivationPhase {
-    Prepared { previous: Option<String>, candidate: String },
-    Switching { previous: Option<String>, candidate: String },
-    AwaitingHealthCheck { previous: Option<String>, candidate: String },
-    RollingBack { previous: Option<String>, rejected: String },
-    Committed { previous: Option<String>, current: String },
-    RolledBack { current: Option<String>, rejected: String },
+    Prepared {
+        previous: Option<String>,
+        candidate: String,
+    },
+    Switching {
+        previous: Option<String>,
+        candidate: String,
+    },
+    AwaitingHealthCheck {
+        previous: Option<String>,
+        candidate: String,
+    },
+    RollingBack {
+        previous: Option<String>,
+        rejected: String,
+    },
+    Committed {
+        previous: Option<String>,
+        current: String,
+    },
+    RolledBack {
+        current: Option<String>,
+        rejected: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,7 +132,11 @@ impl ActivationJournal {
 
     /// Records intent before the host changes its active-release pointer.
     pub fn begin_switch(&mut self) -> Result<(), ActivationError> {
-        let ActivationPhase::Prepared { previous, candidate } = &self.snapshot.phase else {
+        let ActivationPhase::Prepared {
+            previous,
+            candidate,
+        } = &self.snapshot.phase
+        else {
             return Err(ActivationError::InvalidTransition);
         };
         self.transition(ActivationPhase::Switching {
@@ -125,7 +147,11 @@ impl ActivationJournal {
 
     /// Records that the host switched to the candidate and made that change durable.
     pub fn confirm_switched(&mut self) -> Result<(), ActivationError> {
-        let ActivationPhase::Switching { previous, candidate } = &self.snapshot.phase else {
+        let ActivationPhase::Switching {
+            previous,
+            candidate,
+        } = &self.snapshot.phase
+        else {
             return Err(ActivationError::InvalidTransition);
         };
         self.transition(ActivationPhase::AwaitingHealthCheck {
@@ -136,8 +162,10 @@ impl ActivationJournal {
 
     /// Commits only after the host reports a successful health check.
     pub fn commit(&mut self) -> Result<(), ActivationError> {
-        let ActivationPhase::AwaitingHealthCheck { previous, candidate } =
-            &self.snapshot.phase
+        let ActivationPhase::AwaitingHealthCheck {
+            previous,
+            candidate,
+        } = &self.snapshot.phase
         else {
             return Err(ActivationError::InvalidTransition);
         };
@@ -197,15 +225,18 @@ impl ActivationJournal {
 
 fn validate_snapshot(snapshot: &ActivationSnapshot) -> Result<(), ActivationError> {
     let (previous, current, generation) = match &snapshot.phase {
-        ActivationPhase::Prepared { previous, candidate } => {
-            (previous.as_deref(), Some(candidate.as_str()), 0)
-        }
-        ActivationPhase::Switching { previous, candidate } => {
-            (previous.as_deref(), Some(candidate.as_str()), 1)
-        }
-        ActivationPhase::AwaitingHealthCheck { previous, candidate } => {
-            (previous.as_deref(), Some(candidate.as_str()), 2)
-        }
+        ActivationPhase::Prepared {
+            previous,
+            candidate,
+        } => (previous.as_deref(), Some(candidate.as_str()), 0),
+        ActivationPhase::Switching {
+            previous,
+            candidate,
+        } => (previous.as_deref(), Some(candidate.as_str()), 1),
+        ActivationPhase::AwaitingHealthCheck {
+            previous,
+            candidate,
+        } => (previous.as_deref(), Some(candidate.as_str()), 2),
         ActivationPhase::RollingBack { previous, rejected } => {
             (previous.as_deref(), Some(rejected.as_str()), 3)
         }
@@ -234,9 +265,9 @@ fn validate_snapshot(snapshot: &ActivationSnapshot) -> Result<(), ActivationErro
 fn validate_release_id(value: &str) -> Result<(), ActivationError> {
     if value.is_empty()
         || value.len() > MAX_RELEASE_ID_LEN
-        || !value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.')
-        })
+        || !value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
     {
         return Err(ActivationError::InvalidReleaseId);
     }
@@ -281,7 +312,10 @@ mod tests {
     #[test]
     fn rejects_out_of_order_transitions() -> Result<(), ActivationError> {
         let mut journal = ActivationJournal::prepare(Some("old"), "new")?;
-        assert_eq!(journal.confirm_switched(), Err(ActivationError::InvalidTransition));
+        assert_eq!(
+            journal.confirm_switched(),
+            Err(ActivationError::InvalidTransition)
+        );
         assert_eq!(journal.commit(), Err(ActivationError::InvalidTransition));
         Ok(())
     }
