@@ -254,7 +254,7 @@ mod tests {
         let mut snapshots = vec![journal.snapshot()];
         journal
             .begin_switch()
-            .map_err(|error| JournalCodecError::InvalidSnapshot(error))?;
+            .map_err(JournalCodecError::InvalidSnapshot)?;
         snapshots.push(journal.snapshot());
         journal
             .confirm_switched()
@@ -262,11 +262,11 @@ mod tests {
         snapshots.push(journal.snapshot());
         journal
             .begin_rollback()
-            .map_err(|error| JournalCodecError::InvalidSnapshot(error))?;
+            .map_err(JournalCodecError::InvalidSnapshot)?;
         snapshots.push(journal.snapshot());
         journal
             .confirm_rollback()
-            .map_err(|error| JournalCodecError::InvalidSnapshot(error))?;
+            .map_err(JournalCodecError::InvalidSnapshot)?;
         snapshots.push(journal.snapshot());
 
         let mut committed = ActivationJournal::prepare(Some("release-1"), "release-2")
