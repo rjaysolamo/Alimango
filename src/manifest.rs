@@ -27,7 +27,7 @@ impl fmt::Display for ManifestError {
             Self::InvalidPackageUrl => formatter.write_str("package URL must use HTTPS"),
             Self::InvalidDigest => {
                 formatter.write_str("SHA-256 digest must be 64 hexadecimal characters")
-            },
+            }
             Self::EmptyPackage => formatter.write_str("package size must be greater than zero"),
             Self::UnsupportedSchemaVersion(version) => {
                 write!(formatter, "unsupported manifest schema version {version}")
