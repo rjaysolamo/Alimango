@@ -73,20 +73,20 @@ impl fmt::Display for ExtractionError {
         match self {
             Self::InvalidPolicy => {
                 formatter.write_str("archive extraction limits must be greater than zero")
-            },
+            }
             Self::TooManyEntries => formatter.write_str("archive entry-count limit exceeded"),
             Self::EntryTooLarge => {
                 formatter.write_str("archive entry exceeds its uncompressed size limit")
-            },
+            }
             Self::TotalSizeExceeded => {
                 formatter.write_str("archive exceeds its total uncompressed size limit")
-            },
+            }
             Self::UnsupportedEntryType(kind) => {
                 write!(formatter, "archive entry type is not permitted: {kind:?}")
-            },
+            }
             Self::DeclaredSizeMismatch => {
                 formatter.write_str("archive entry size differs from its declared size")
-            },
+            }
             Self::Archive(error) => write!(formatter, "archive reader failed: {error}"),
             Self::Staging(error) => write!(formatter, "safe package staging failed: {error}"),
         }
@@ -152,7 +152,9 @@ where
             return Err(ExtractionError::EntryTooLarge);
         }
         if entry.declared_size
-            > extraction_policy.max_total_bytes.saturating_sub(bytes_written)
+            > extraction_policy
+                .max_total_bytes
+                .saturating_sub(bytes_written)
         {
             return Err(ExtractionError::TotalSizeExceeded);
         }
