@@ -77,8 +77,8 @@ impl<S: JournalStore> ActivationCoordinator<S> {
             .load()
             .map_err(ActivationCoordinatorError::Journal)?
             .ok_or(ActivationCoordinatorError::MissingJournal)?;
-        let journal = ActivationJournal::restore(snapshot)
-            .map_err(ActivationCoordinatorError::Activation)?;
+        let journal =
+            ActivationJournal::restore(snapshot).map_err(ActivationCoordinatorError::Activation)?;
         Ok(Self {
             journal,
             repository,
@@ -169,7 +169,11 @@ mod tests {
         type Error = StoreError;
 
         fn load(&mut self, max_bytes: usize) -> Result<Option<Vec<u8>>, Self::Error> {
-            if self.bytes.as_ref().is_some_and(|bytes| bytes.len() > max_bytes) {
+            if self
+                .bytes
+                .as_ref()
+                .is_some_and(|bytes| bytes.len() > max_bytes)
+            {
                 return Err(StoreError::Failed);
             }
             Ok(self.bytes.clone())
@@ -207,7 +211,10 @@ mod tests {
     fn prepare_persists_generation_zero() -> Result<(), Box<dyn Error>> {
         let coordinator = ActivationCoordinator::prepare(repository(), None, "candidate")?;
         assert_eq!(coordinator.snapshot().generation, 0);
-        assert!(matches!(coordinator.phase(), ActivationPhase::Prepared { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::Prepared { .. }
+        ));
         Ok(())
     }
 
@@ -216,14 +223,20 @@ mod tests {
         let mut coordinator =
             ActivationCoordinator::prepare(repository(), Some("previous"), "candidate")?;
         coordinator.begin_switch()?;
-        assert!(matches!(coordinator.phase(), ActivationPhase::Switching { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::Switching { .. }
+        ));
         coordinator.confirm_switched()?;
         assert!(matches!(
             coordinator.phase(),
             ActivationPhase::AwaitingHealthCheck { .. }
         ));
         coordinator.commit()?;
-        assert!(matches!(coordinator.phase(), ActivationPhase::Committed { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::Committed { .. }
+        ));
         assert_eq!(coordinator.snapshot().generation, 3);
         Ok(())
     }
@@ -231,11 +244,10 @@ mod tests {
     #[test]
     fn failed_persistence_does_not_advance_memory_state() -> Result<(), Box<dyn Error>> {
         let mut repository = repository();
-        repository
-            .save(
-                None,
-                &ActivationJournal::prepare(None, "candidate")?.snapshot(),
-            )?;
+        repository.save(
+            None,
+            &ActivationJournal::prepare(None, "candidate")?.snapshot(),
+        )?;
         let store = repository.into_inner();
         let store = MemoryStore {
             bytes: store.bytes,
@@ -269,9 +281,15 @@ mod tests {
         coordinator.begin_switch()?;
         coordinator.confirm_switched()?;
         coordinator.begin_rollback()?;
-        assert!(matches!(coordinator.phase(), ActivationPhase::RollingBack { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::RollingBack { .. }
+        ));
         coordinator.confirm_rollback()?;
-        assert!(matches!(coordinator.phase(), ActivationPhase::RolledBack { .. }));
+        assert!(matches!(
+            coordinator.phase(),
+            ActivationPhase::RolledBack { .. }
+        ));
         assert_eq!(coordinator.snapshot().generation, 4);
         Ok(())
     }
