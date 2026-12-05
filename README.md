@@ -46,7 +46,13 @@ M2 adds:
 - Key identifier validation, duplicate-key rejection, and explicit key removal for revocation/rotation workflows.
 - Tests covering deterministic encoding, signature tampering, unknown/revoked keys, duplicate keys, package truncation, size mismatch, and digest mismatch.
 
-The signing format includes every M1 manifest field. Changing any signed field invalidates the signature. The signature envelope's key ID selects a trusted key; it does not replace trust provisioning. Applications must provision trusted public keys through a secure channel. This milestone does not implement key distribution, remote key rotation, network downloads, package extraction, activation, or rollback.
+The signing format includes every M1 manifest field. Changing any signed field invalidates the signature. The signature envelope's key ID selects a trusted key; it does not replace trust provisioning. Applications must provision trusted public keys through a secure channel. M2 does not implement key distribution, remote key rotation, network downloads, package extraction, activation, or rollback.
+
+### M3 — Secure package delivery
+
+M3 adds a bounded streaming downloader over a strict HTTPS transport interface. It validates response status, declared length, range offsets, and strong ETag consistency; retries interrupted transfers; resumes only when the remote representation is pinned by a strong ETag; and verifies completed package size and SHA-256 before accepting it. Invalid package bytes are removed from the destination file.
+
+The transport interface does not implement TLS itself. Host adapters must enforce certificate-chain and hostname verification, HTTPS-only redirects, and finite connection/read timeouts. A concrete network adapter and package extraction are outside this milestone.
 
 ## Development
 
