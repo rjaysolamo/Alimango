@@ -119,6 +119,17 @@ that host observations are trustworthy by themselves. See
 [RECOVERY.md](RECOVERY.md).
 
 
+### M10 — Fail-closed startup recovery gate
+
+M10 adds a startup recovery entry point that loads the persisted journal through
+the M8 repository, validates it with the M7 codec, and reconciles it with the
+host's observed active release using the M9 planner. Missing, corrupt, oversized,
+unreadable, or inconsistent state returns an explicit error; callers must not
+start the updated application or guess which release is safe. The gate produces
+a plan only and performs no platform side effects. See
+[STARTUP_RECOVERY.md](STARTUP_RECOVERY.md).
+
+
 ## Development
 
 Install a current stable Rust toolchain with Cargo.
