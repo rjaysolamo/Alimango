@@ -43,9 +43,7 @@ impl fmt::Display for RecoveryError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::InvalidSnapshot => "activation snapshot is invalid",
-            Self::ActiveReleaseMismatch => {
-                "host active release does not match activation journal"
-            }
+            Self::ActiveReleaseMismatch => "host active release does not match activation journal",
         })
     }
 }
@@ -116,10 +114,7 @@ pub fn reconcile_recovery(
     }
 }
 
-fn require_active(
-    observed: Option<&str>,
-    expected: Option<&str>,
-) -> Result<(), RecoveryError> {
+fn require_active(observed: Option<&str>, expected: Option<&str>) -> Result<(), RecoveryError> {
     if observed == expected {
         Ok(())
     } else {
@@ -158,8 +153,7 @@ mod tests {
     }
 
     fn rolling_back_snapshot() -> Result<ActivationSnapshot, ActivationError> {
-        let mut journal = awaiting_health_snapshot()
-            .and_then(ActivationJournal::restore)?;
+        let mut journal = awaiting_health_snapshot().and_then(ActivationJournal::restore)?;
         journal.begin_rollback()?;
         Ok(journal.snapshot())
     }
@@ -172,8 +166,7 @@ mod tests {
     }
 
     fn rolled_back_snapshot() -> Result<ActivationSnapshot, ActivationError> {
-        let mut journal = rolling_back_snapshot()
-            .and_then(ActivationJournal::restore)?;
+        let mut journal = rolling_back_snapshot().and_then(ActivationJournal::restore)?;
         journal.confirm_rollback()?;
         Ok(journal.snapshot())
     }
