@@ -3,9 +3,15 @@
 //! Release authenticity and package integrity are verified before update
 //! delivery or activation is permitted. Platform-specific update behavior
 //! remains the responsibility of compliant host adapters.
+//!
+//! # Update acceptance order
+//!
+//! Hosts should verify release authenticity, validate compatibility, download
+//! and verify package bytes, then hand off to a platform-compliant installer.
 
 #![forbid(unsafe_code)]
 
+pub mod compatibility;
 pub mod crypto;
 pub mod downloader;
 pub mod manifest;
