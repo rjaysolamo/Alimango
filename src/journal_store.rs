@@ -183,26 +183,21 @@ mod tests {
     }
 
     #[test]
-    fn rejects_skipped_or_repeated_generations() {
+    fn rejects_skipped_or_repeated_generations() -> Result<(), Box<dyn Error>> {
         let mut repository = JournalRepository::new(MemoryStore::default());
-        let mut journal = match ActivationJournal::prepare(None, "release-1") {
-            Ok(journal) => journal,
-            Err(_) => return,
-        };
+        let mut journal = ActivationJournal::prepare(None, "release-1")?;
         assert_eq!(
             repository.save(Some(0), &journal.snapshot()),
             Err(JournalRepositoryError::InvalidGeneration)
         );
-        assert_eq!(repository.save(None, &journal.snapshot()), Ok(()));
+        repository.save(None, &journal.snapshot())?;
         assert_eq!(
             repository.save(None, &journal.snapshot()),
             Err(JournalRepositoryError::Store(MemoryStoreError::Conflict))
         );
-        assert!(journal.begin_switch().is_ok());
-        assert_eq!(
-            repository.save(Some(0), &journal.snapshot()),
-            Ok(())
-        );
+        journal.begin_switch()?;
+        repository.save(Some(0), &journal.snapshot())?;
+        Ok(())
     }
 
     #[test]
@@ -217,17 +212,30 @@ mod tests {
         ));
     }
 
+    struct OversizedStore;
+
+    impl JournalStore for OversizedStore {
+        type Error = MemoryStoreError;
+
+        fn load(&mut self, _max_bytes: usize) -> Result<Option<Vec<u8>>, Self::Error> {
+            Ok(Some(vec![0; MAX_JOURNAL_BYTES + 1]))
+        }
+
+        fn compare_and_store(
+            &mut self,
+            _expected_generation: Option<u64>,
+            _encoded_snapshot: &[u8],
+        ) -> Result<(), Self::Error> {
+            Ok(())
+        }
+    }
+
     #[test]
     fn rejects_store_that_returns_oversized_data() {
-        let store = MemoryStore {
-            bytes: Some(vec![0; MAX_JOURNAL_BYTES + 1]),
-        };
-        let mut repository = JournalRepository::new(store);
+        let mut repository = JournalRepository::new(OversizedStore);
         assert_eq!(
             repository.load(),
-            Err(JournalRepositoryError::Store(
-                MemoryStoreError::ReadLimitExceeded
-            ))
+            Err(JournalRepositoryError::PayloadTooLarge)
         );
     }
 }
