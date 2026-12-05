@@ -78,6 +78,7 @@ pub struct StagingArea {
     policy: StagingPolicy,
     files_written: u64,
     bytes_written: u64,
+    cleanup_on_drop: bool,
 }
 
 impl StagingArea {
@@ -104,6 +105,7 @@ impl StagingArea {
                         policy,
                         files_written: 0,
                         bytes_written: 0,
+                        cleanup_on_drop: true,
                     });
                 }
                 Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
@@ -175,14 +177,17 @@ impl StagingArea {
     }
 
     /// Transfers ownership of the staging directory to the caller.
-    pub fn persist(self) -> PathBuf {
+    pub fn persist(mut self) -> PathBuf {
+        self.cleanup_on_drop = false;
         self.root.clone()
     }
 }
 
 impl Drop for StagingArea {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.root);
+        if self.cleanup_on_drop {
+            let _ = fs::remove_dir_all(&self.root);
+        }
     }
 }
 
