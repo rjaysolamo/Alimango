@@ -120,7 +120,9 @@ mod tests {
         let mut repository = repository(Some(vec![0; 8]));
         assert!(matches!(
             plan_startup_recovery(&mut repository, None),
-            Err(StartupRecoveryError::Journal(JournalRepositoryError::Codec(_)))
+            Err(StartupRecoveryError::Journal(
+                JournalRepositoryError::Codec(_)
+            ))
         ));
     }
 
