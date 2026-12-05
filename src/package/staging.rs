@@ -199,7 +199,12 @@ fn safe_components(path: &Path) -> Result<Vec<std::ffi::OsString>, StagingError>
     let components: Vec<_> = path
         .components()
         .map(|component| match component {
-            Component::Normal(value) => Ok(value.to_os_string()),
+            Component::Normal(value)
+                if !value.to_string_lossy().contains(':') =>
+            {
+                Ok(value.to_os_string())
+            }
+            Component::Normal(_) => Err(StagingError::InvalidRelativePath),
             _ => Err(StagingError::InvalidRelativePath),
         })
         .collect::<Result<_, _>>()?;
