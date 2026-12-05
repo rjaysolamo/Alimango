@@ -13,6 +13,7 @@
 
 pub mod activation;
 pub mod compatibility;
+pub mod coordinator;
 pub mod crypto;
 pub mod downloader;
 pub mod journal;
