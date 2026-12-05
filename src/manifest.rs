@@ -428,14 +428,15 @@ mod tests {
     }
 
     #[test]
-    fn rejects_zero_byte_packages() {
-        let url = HttpsUrl::new("https://updates.example.com/app.zip");
-        let digest = Sha256Digest::new("a".repeat(64));
-        assert!(matches!(
-            (url, digest),
-            (Ok(url), Ok(digest))
-                if matches!(Package::new(url, 0, digest, PackageFormat::Zip), Err(ManifestError::EmptyPackage))
-        ));
+    fn rejects_zero_byte_packages() -> Result<(), ManifestError> {
+        let result = Package::new(
+            HttpsUrl::new("https://updates.example.com/app.zip")?,
+            0,
+            Sha256Digest::new("a".repeat(64))?,
+            PackageFormat::Zip,
+        );
+        assert!(matches!(result, Err(ManifestError::EmptyPackage)));
+        Ok(())
     }
 
     #[test]
