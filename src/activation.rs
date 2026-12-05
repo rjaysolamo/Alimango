@@ -352,14 +352,13 @@ mod tests {
     }
 
     #[test]
-    fn rejects_unknown_journal_schema() {
-        let mut snapshot = ActivationJournal::prepare(None, "first")
-            .map(|journal| journal.snapshot())
-            .unwrap_or_else(|_| unreachable!());
+    fn rejects_unknown_journal_schema() -> Result<(), ActivationError> {
+        let mut snapshot = ActivationJournal::prepare(None, "first")?.snapshot();
         snapshot.schema_version = 2;
         assert_eq!(
             ActivationJournal::restore(snapshot),
             Err(ActivationError::UnsupportedSchema)
         );
+        Ok(())
     }
 }
