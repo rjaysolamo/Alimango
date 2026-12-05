@@ -77,10 +77,8 @@ impl<S: Error + 'static, H: Error + 'static> Error for StartupExecutionError<S, 
 }
 
 /// Result type for the integrated startup recovery entry point.
-pub type StartupRecoveryResult<S, H> = Result<
-    (ActivationCoordinator<S>, RecoveryOutcome),
-    StartupExecutionError<S::Error, H::Error>,
->
+pub type StartupRecoveryResult<S, H>
+    = Result<(ActivationCoordinator<S>, RecoveryOutcome), StartupExecutionError<S::Error, H::Error>>
 where
     S: JournalStore,
     H: ActivationRecoveryHost;
