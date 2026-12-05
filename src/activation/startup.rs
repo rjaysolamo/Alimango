@@ -81,10 +81,7 @@ pub type StartupRecoveryResult<S, H>
 where
     S: JournalStore,
     H: ActivationRecoveryHost,
-= Result<
-    (ActivationCoordinator<S>, RecoveryOutcome),
-    StartupExecutionError<S::Error, H::Error>,
->;
+= Result<(ActivationCoordinator<S>, RecoveryOutcome), StartupExecutionError<S::Error, H::Error>>;
 
 /// Restores the durable coordinator and completes recovery before the caller
 /// makes the application available.
