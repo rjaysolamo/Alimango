@@ -41,6 +41,8 @@ src/
   repository boundary.
 - **release** owns manifest types, cryptographic authenticity/integrity
   verification, and compatibility policy.
+- **update** composes release verification, compatibility, package delivery,
+  and staging without performing extraction or platform activation.
 
 ## Dependency boundaries
 
@@ -48,6 +50,7 @@ src/
 - Package delivery consumes release metadata and verification interfaces.
 - Persistence serializes activation snapshots but does not perform host I/O.
 - Activation orchestration composes persistence and recovery decisions.
+- Update orchestration depends on release, package, and staging boundaries.
 - Platform side effects remain the responsibility of host adapters.
 
 ## Public API compatibility

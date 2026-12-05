@@ -198,3 +198,13 @@ Activation and rollback operations now re-observe the host's active release
 before confirming the corresponding journal transition. Unexpected results
 leave the last durable in-progress phase available for recovery. See
 [STARTUP_RECOVERY_EXECUTION.md](STARTUP_RECOVERY_EXECUTION.md).
+
+### M15 — Transactional update preparation
+
+M15 composes manifest signature verification, compatibility validation,
+bounded HTTPS package delivery, and private package staging into one ordered
+pipeline. The staged bytes are verified again before a `PreparedUpdate` is
+returned. Authentication and compatibility failures occur before network
+access, and unpersisted staging directories are cleaned on failure. M15 stops
+at staging: archive extraction, activation, rollback, and native application
+replacement remain outside this milestone. See [UPDATE_PIPELINE.md](UPDATE_PIPELINE.md).
