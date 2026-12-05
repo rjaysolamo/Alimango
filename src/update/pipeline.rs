@@ -13,9 +13,7 @@ use std::{
 
 use crate::{
     compatibility::{CompatibilityError, CompatibilityPolicy},
-    crypto::{
-        ReleaseSignature, TrustedKeyring, VerificationError, verify_package,
-    },
+    crypto::{ReleaseSignature, TrustedKeyring, VerificationError, verify_package},
     downloader::{DownloadConfig, DownloadError, HttpsTransport, download_package},
     manifest::{Manifest, ReleaseId, Version},
     staging::{StagingArea, StagingError, StagingPolicy},
@@ -34,8 +32,12 @@ pub enum UpdatePipelineError {
 impl fmt::Display for UpdatePipelineError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Signature(error) => write!(formatter, "release authenticity check failed: {error}"),
-            Self::Compatibility(error) => write!(formatter, "release compatibility check failed: {error}"),
+            Self::Signature(error) => {
+                write!(formatter, "release authenticity check failed: {error}")
+            }
+            Self::Compatibility(error) => {
+                write!(formatter, "release compatibility check failed: {error}")
+            }
             Self::Download(error) => write!(formatter, "package download failed: {error}"),
             Self::Staging(error) => write!(formatter, "package staging failed: {error}"),
             Self::StagedPackageVerification(error) => {
@@ -151,8 +153,8 @@ mod tests {
         crypto::{KeyId, ReleaseSignature, TrustedKeyring, canonical_manifest_bytes},
         downloader::{DownloadResponse, HttpsTransport},
         manifest::{
-            AppId, Architecture, CURRENT_SCHEMA_VERSION, HttpsUrl, ManifestDetails,
-            Package, PackageFormat, Platform, ReleaseChannel, Sha256Digest, Target,
+            AppId, Architecture, CURRENT_SCHEMA_VERSION, HttpsUrl, ManifestDetails, Package,
+            PackageFormat, Platform, ReleaseChannel, Sha256Digest, Target,
         },
     };
     use ed25519_dalek::{Signer, SigningKey};
@@ -211,10 +213,7 @@ mod tests {
         let mut keyring = TrustedKeyring::new();
         keyring.insert(key_id.clone(), signing_key.verifying_key().to_bytes())?;
         let signature = signing_key.sign(&canonical_manifest_bytes(manifest));
-        Ok((
-            keyring,
-            ReleaseSignature::new(key_id, signature.to_bytes()),
-        ))
+        Ok((keyring, ReleaseSignature::new(key_id, signature.to_bytes())))
     }
 
     fn compatibility() -> Result<CompatibilityPolicy, Box<dyn Error>> {
