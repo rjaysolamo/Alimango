@@ -95,6 +95,20 @@ protected storage, serialized writers, platform-specific flush/replacement
 semantics, and fail-closed recovery. See [JOURNAL_STORAGE.md](JOURNAL_STORAGE.md).
 
 
+### M8 — Generation-aware journal storage boundary
+
+M8 adds a host-implemented `JournalStore` contract and a repository that
+bounds journal reads to 512 bytes, validates all loaded data with the M7 codec,
+and accepts only generation 0 for initial creation or the exact next
+generation for updates. Writes delegate to a host compare-and-store operation
+that must atomically reject stale writers and confirm platform-documented
+durability before returning success.
+
+M8 does not implement filesystem persistence, locking, atomic replacement,
+authenticated storage, or power-loss guarantees. Hosts must provide and test
+those platform-specific guarantees. See [JOURNAL_STORE.md](JOURNAL_STORE.md).
+
+
 ## Development
 
 Install a current stable Rust toolchain with Cargo.
