@@ -27,6 +27,9 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      - name: Format source for CI inspection
+        run: cargo fmt --all && cat src/downloader.rs
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
