@@ -11,6 +11,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod activation;
 pub mod compatibility;
 pub mod crypto;
 pub mod downloader;
