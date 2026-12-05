@@ -5,9 +5,7 @@
 
 use std::{error::Error, fmt, str};
 
-use crate::activation::{
-    ActivationError, ActivationJournal, ActivationPhase, ActivationSnapshot,
-};
+use crate::activation::{ActivationError, ActivationJournal, ActivationPhase, ActivationSnapshot};
 
 const MAGIC: &[u8] = b"ALIMANGO-JOURNAL-V1\0";
 const MAX_ENCODED_SIZE: usize = 512;
@@ -25,7 +23,9 @@ impl fmt::Display for JournalCodecError {
         match self {
             Self::PayloadTooLarge => formatter.write_str("journal payload exceeds size limit"),
             Self::InvalidEncoding => formatter.write_str("journal payload encoding is invalid"),
-            Self::InvalidSnapshot(error) => write!(formatter, "journal snapshot is invalid: {error}"),
+            Self::InvalidSnapshot(error) => {
+                write!(formatter, "journal snapshot is invalid: {error}")
+            }
         }
     }
 }
@@ -33,11 +33,8 @@ impl fmt::Display for JournalCodecError {
 impl Error for JournalCodecError {}
 
 /// Encodes a validated snapshot into a deterministic, bounded binary representation.
-pub fn encode_snapshot(
-    snapshot: &ActivationSnapshot,
-) -> Result<Vec<u8>, JournalCodecError> {
-    ActivationJournal::restore(snapshot.clone())
-        .map_err(JournalCodecError::InvalidSnapshot)?;
+pub fn encode_snapshot(snapshot: &ActivationSnapshot) -> Result<Vec<u8>, JournalCodecError> {
+    ActivationJournal::restore(snapshot.clone()).map_err(JournalCodecError::InvalidSnapshot)?;
 
     let mut output = Vec::with_capacity(MAX_ENCODED_SIZE);
     output.extend_from_slice(MAGIC);
@@ -145,15 +142,11 @@ pub fn decode_snapshot(bytes: &[u8]) -> Result<ActivationSnapshot, JournalCodecE
         generation,
         phase,
     };
-    ActivationJournal::restore(snapshot.clone())
-        .map_err(JournalCodecError::InvalidSnapshot)?;
+    ActivationJournal::restore(snapshot.clone()).map_err(JournalCodecError::InvalidSnapshot)?;
     Ok(snapshot)
 }
 
-fn write_optional_id(
-    output: &mut Vec<u8>,
-    value: Option<&str>,
-) -> Result<(), JournalCodecError> {
+fn write_optional_id(output: &mut Vec<u8>, value: Option<&str>) -> Result<(), JournalCodecError> {
     match value {
         Some(value) => {
             output.push(1);
@@ -372,10 +365,7 @@ mod tests {
         let snapshot = ActivationJournal::prepare(Some("old"), "new")
             .map_err(JournalCodecError::InvalidSnapshot)?
             .snapshot();
-        assert_eq!(
-            encode_snapshot(&snapshot)?,
-            encode_snapshot(&snapshot)?
-        );
+        assert_eq!(encode_snapshot(&snapshot)?, encode_snapshot(&snapshot)?);
         Ok(())
     }
 }
