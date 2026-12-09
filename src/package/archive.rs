@@ -191,14 +191,19 @@ mod tests {
 
     fn parent() -> Result<PathBuf, io::Error> {
         let id = NEXT_TEST_ID.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir()
-            .join(format!("alimango-extraction-test-{}-{id}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "alimango-extraction-test-{}-{id}",
+            std::process::id()
+        ));
         fs::create_dir(&path)?;
         Ok(path)
     }
 
     fn policies() -> (ExtractionPolicy, StagingPolicy) {
-        (ExtractionPolicy::new(8, 16, 24), StagingPolicy::new(8, 16, 24))
+        (
+            ExtractionPolicy::new(8, 16, 24),
+            StagingPolicy::new(8, 16, 24),
+        )
     }
 
     fn file(path: &str, bytes: &'static [u8]) -> io::Result<ArchiveEntry<Cursor<&'static [u8]>>> {
@@ -234,8 +239,7 @@ mod tests {
     fn rejects_traversal_before_writing() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let (limits, staging) = policies();
-        let result =
-            extract_archive(vec![file("../escape", b"x")?], &parent, limits, staging);
+        let result = extract_archive(vec![file("../escape", b"x")?], &parent, limits, staging);
         assert!(matches!(
             result,
             Err(ExtractionError::Staging(StagingError::InvalidRelativePath))
@@ -317,8 +321,10 @@ mod tests {
     fn rejects_archive_reader_errors_and_cleans_staging() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let (limits, staging) = policies();
-        let entries: Vec<io::Result<ArchiveEntry<Cursor<&[u8]>>>> =
-            vec![Err(io::Error::new(ErrorKind::InvalidData, "invalid archive"))];
+        let entries: Vec<io::Result<ArchiveEntry<Cursor<&[u8]>>>> = vec![Err(io::Error::new(
+            ErrorKind::InvalidData,
+            "invalid archive",
+        ))];
         assert!(matches!(
             extract_archive(entries, &parent, limits, staging),
             Err(ExtractionError::Archive(_))
@@ -334,18 +340,10 @@ mod tests {
         let (limits, staging) = policies();
         let too_many = vec![file("one", b"1")?, file("two", b"2")?];
         assert!(matches!(
-            extract_archive(
-                too_many,
-                &parent,
-                ExtractionPolicy::new(1, 16, 24),
-                staging
-            ),
+            extract_archive(too_many, &parent, ExtractionPolicy::new(1, 16, 24), staging),
             Err(ExtractionError::TooManyEntries)
         ));
-        let too_large = vec![
-            file("one", b"12345678")?,
-            file("two", b"12345678")?,
-        ];
+        let too_large = vec![file("one", b"12345678")?, file("two", b"12345678")?];
         assert!(matches!(
             extract_archive(
                 too_large,
