@@ -226,7 +226,7 @@ mod tests {
                 0,
                 Cursor::new(&b""[..]),
             )),
-            file("assets/app.bin", b"payload")?,
+            file("assets/app.bin", b"payload"),
         ];
         let output = extract_archive(entries, &parent, limits, staging)?;
         assert_eq!(fs::read(output.join("assets/app.bin"))?, b"payload");
@@ -239,7 +239,7 @@ mod tests {
     fn rejects_traversal_before_writing() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let (limits, staging) = policies();
-        let result = extract_archive(vec![file("../escape", b"x")?], &parent, limits, staging);
+        let result = extract_archive(vec![file("../escape", b"x")], &parent, limits, staging);
         assert!(matches!(
             result,
             Err(ExtractionError::Staging(StagingError::InvalidRelativePath))
@@ -338,12 +338,12 @@ mod tests {
     fn enforces_entry_and_total_limits() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let (limits, staging) = policies();
-        let too_many = vec![file("one", b"1")?, file("two", b"2")?];
+        let too_many = vec![file("one", b"1"), file("two", b"2")];
         assert!(matches!(
             extract_archive(too_many, &parent, ExtractionPolicy::new(1, 16, 24), staging),
             Err(ExtractionError::TooManyEntries)
         ));
-        let too_large = vec![file("one", b"12345678")?, file("two", b"12345678")?];
+        let too_large = vec![file("one", b"12345678"), file("two", b"12345678")];
         assert!(matches!(
             extract_archive(
                 too_large,
