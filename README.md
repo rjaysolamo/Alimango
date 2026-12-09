@@ -208,3 +208,18 @@ returned. Authentication and compatibility failures occur before network
 access, and unpersisted staging directories are cleaned on failure. M15 stops
 at staging: archive extraction, activation, rollback, and native application
 replacement remain outside this milestone. See [UPDATE_PIPELINE.md](UPDATE_PIPELINE.md).
+
+
+### M16 — Secure package extraction
+
+M16 adds a format-adapter boundary for extracting archive entries into a new
+private staging directory. It validates every entry path, accepts regular
+files and zero-length directory metadata only, rejects symbolic links, hard
+links, and special files, and checks declared and actual uncompressed sizes.
+Entry-count, per-entry, and aggregate uncompressed-byte limits are enforced;
+any parser, metadata, or staging failure drops the incomplete staging area.
+
+M16 does not include a ZIP/TAR parser. A format-specific adapter must parse
+archive framing, classify entry types correctly, and surface malformed input
+as an I/O error. The extraction boundary independently enforces output limits
+and never follows archive links. See [PACKAGE_EXTRACTION.md](PACKAGE_EXTRACTION.md).
