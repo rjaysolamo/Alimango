@@ -199,9 +199,7 @@ fn safe_components(path: &Path) -> Result<Vec<std::ffi::OsString>, StagingError>
     let components: Vec<_> = path
         .components()
         .map(|component| match component {
-            Component::Normal(value)
-                if !value.to_string_lossy().contains(':') =>
-            {
+            Component::Normal(value) if !value.to_string_lossy().contains(':') => {
                 Ok(value.to_os_string())
             }
             Component::Normal(_) => Err(StagingError::InvalidRelativePath),
@@ -313,7 +311,13 @@ mod tests {
     fn rejects_traversal_and_absolute_paths() -> Result<(), Box<dyn Error>> {
         let parent = parent()?;
         let mut stage = StagingArea::create(&parent, policy())?;
-        for path in ["../escape", "/absolute", "a/../../escape", "a\\escape", "C:/escape"] {
+        for path in [
+            "../escape",
+            "/absolute",
+            "a/../../escape",
+            "a\\escape",
+            "C:/escape",
+        ] {
             assert!(matches!(
                 stage.write_file(Path::new(path), &mut Cursor::new(b"x")),
                 Err(StagingError::InvalidRelativePath)
